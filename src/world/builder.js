@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Material compartido para todo lo estático con colores por vértice
-export const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-export const vcMatEmissive = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0 });
+export class LMat extends THREE.MeshLambertMaterial { constructor(p = {}) { const { roughness, metalness, ...r } = p; super(r); } }
+export const vcMat = new LMat({ vertexColors: true });
+export const vcMatEmissive = new LMat({ vertexColors: true, emissive: 0xffd9a0, emissiveIntensity: 0 });
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -52,7 +53,7 @@ export class Batch {
   }
   torus(pos, r, tube, color, rot, seg = 16) { return this._add(new THREE.TorusGeometry(r, tube, 8, seg), pos, color, rot); }
 
-  build({ cast = true, receive = true, material = vcMat } = {}) {
+  build({ cast = false, receive = true, material = vcMat } = {}) {
     if (!this.parts.length) return new THREE.Group();
     // ExtrudeGeometry no tiene el mismo formato que los demás: convertir a indexada común
     const geos = this.parts.map((g) => (g.index ? g : g.clone()));

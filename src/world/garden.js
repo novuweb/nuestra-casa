@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { Batch, grassTexture, rand } from './builder.js';
+import { Batch, grassTexture, rand, LMat } from './builder.js';
 
 const poopGeo = new THREE.SphereGeometry(0.12, 8, 6);
-const poopMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 1 });
+const poopMat = new LMat({ color: 0x6b4a2b, roughness: 1 });
 const leafGeo = new THREE.ConeGeometry(0.45, 0.25, 7);
-const leafMats = [0xE8873A, 0xD9A441, 0xB5522B].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+const leafMats = [0xE8873A, 0xD9A441, 0xB5522B].map((c) => new LMat({ color: c, roughness: 1 }));
 const tuftGeo = new THREE.ConeGeometry(0.1, 0.5, 5);
-const tuftMat = new THREE.MeshStandardMaterial({ color: 0x3f8f2e, roughness: 1 });
+const tuftMat = new LMat({ color: 0x3f8f2e, roughness: 1 });
 
 export class Garden {
   constructor() {
@@ -26,15 +26,15 @@ export class Garden {
   _ground() {
     // parche del jardín con tono algo distinto
     const t2 = grassTexture(); t2.repeat.set(6, 3);
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(32, 28), new THREE.MeshStandardMaterial({ map: t2, roughness: 1, color: 0xf2fff0 }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(32, 28), new LMat({ map: t2, roughness: 1, color: 0xf2fff0 }));
     p.rotation.x = -Math.PI / 2; p.position.set(0, -0.01, 20); p.receiveShadow = true;
     this.group.add(p);
     const t3 = grassTexture(); t3.repeat.set(5, 2);
-    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(26, 10), new THREE.MeshStandardMaterial({ map: t3, roughness: 1, color: 0xf2fff0 }));
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(26, 10), new LMat({ map: t3, roughness: 1, color: 0xf2fff0 }));
     p2.rotation.x = -Math.PI / 2; p2.position.set(0, -0.01, -11); p2.receiveShadow = true;
     this.group.add(p2);
     // nieve (Navidad)
-    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf6fbff, roughness: 1 });
+    const snowMat = new LMat({ color: 0xf6fbff, roughness: 1 });
     this.snow = new THREE.Group(); this.snow.visible = false;
     for (const [w, d, x, z] of [[32, 28, 0, 20], [26, 10, 0, -11]]) {
       const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), snowMat);
@@ -111,7 +111,7 @@ export class Garden {
       for (let i = 0; i < 12; i++) { const fx = bd.x - 1.4 + i * 0.25, fz = bd.z + Math.sin(i * 2.1) * 0.35; b.cyl([fx, 0.25, fz], 0.015, 0.015, 0.3, 0x2f7d32, 4); b.sph([fx, 0.45, fz], 0.1, fc[(i + Math.floor(bd.x)) % fc.length], [1, 0.8, 1], 6); }
     }
     // flores sueltas por el césped
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 30; i++) {
       const x = rand(-14.5, 14.5), z = rand(8, 33);
       if (Math.hypot(x - 4, z - 13) < 2.2) continue;
       b.cyl([x, 0.1, z], 0.01, 0.01, 0.2, 0x2f7d32, 3); b.sph([x, 0.22, z], 0.06, fc[i % fc.length], [1, 0.7, 1], 5);
@@ -133,7 +133,7 @@ export class Garden {
       do { x = rand(area.x0, area.x1); z = rand(area.z0, area.z1); tries++; }
       while (tries < 20 && (Math.hypot(x - 4, z - 13) < 2.5 || Math.hypot(x + 11, z - 15.5) < 2 || this.beds.some((bd) => Math.abs(x - bd.x) < 2 && Math.abs(z - bd.z) < 1.2)));
       const m = new THREE.Mesh(geo, Array.isArray(mat) ? mat[i % mat.length] : mat);
-      m.position.set(x, yoff, z); if (scale) m.scale.setScalar(scale); m.castShadow = true;
+      m.position.set(x, yoff, z); if (scale) m.scale.setScalar(scale); m.castShadow = false;
       this.dyn.add(m);
       const t = { x, z, f: 0, mesh: m, remove: () => { this.dyn.remove(m); const k = list.indexOf(t); if (k >= 0) list.splice(k, 1); } };
       list.push(t);
@@ -148,7 +148,7 @@ export class Garden {
   get poopList() { return this.poops || []; }
   addPoop(x, z) {
     this.poops = this.poops || [];
-    const m = new THREE.Mesh(poopGeo, poopMat); m.position.set(x, 0.1, z); m.castShadow = true; this.dyn.add(m);
+    const m = new THREE.Mesh(poopGeo, poopMat); m.position.set(x, 0.1, z); m.castShadow = false; this.dyn.add(m);
     const t = { x, z, f: 0, mesh: m, remove: () => { this.dyn.remove(m); const k = this.poops.indexOf(t); if (k >= 0) this.poops.splice(k, 1); } };
     this.poops.push(t);
   }

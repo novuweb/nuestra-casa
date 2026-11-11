@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch } from '../world/builder.js';
+import { Batch, LMat } from '../world/builder.js';
 import { onRoad, PARK, surfaceY } from '../world/terrain.js';
 
 export class Car {
@@ -15,11 +15,11 @@ export class Car {
     b.box([0, 1.7, -0.3], [1.5, 0.05, 0.08], 0x888888); b.box([0, 1.7, -0.9], [1.5, 0.05, 0.08], 0x888888);
     this.shell = b.build(); this.group.add(this.shell);
     this.wheels = [];
-    const wm = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
+    const wm = new LMat({ color: 0x1a1a1a, roughness: 0.9 });
     for (const [x, z] of [[1.0, 1.5], [-1.0, 1.5], [1.0, -1.5], [-1.0, -1.5]]) {
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 14), wm); w.rotation.z = Math.PI / 2; w.position.set(x, 0.4, z); w.castShadow = true;
       const wg = new THREE.Group(); wg.position.set(x, 0.4, z); w.position.set(0, 0, 0); wg.add(w);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 8), new THREE.MeshStandardMaterial({ color: 0xcccccc })); hub.rotation.z = Math.PI / 2; wg.add(hub);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 8), new LMat({ color: 0xcccccc })); hub.rotation.z = Math.PI / 2; wg.add(hub);
       this.group.add(wg); this.wheels.push(wg);
     }
     this.x = PARK.x; this.z = PARK.z; this.ry = PARK.ry; this.v = 0; this.steer = 0;

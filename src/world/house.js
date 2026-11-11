@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, vcMat, vcMatEmissive, carpetTexture, clapboardTexture } from './builder.js';
+import { Batch, vcMat, vcMatEmissive, carpetTexture, clapboardTexture, LMat } from './builder.js';
 import { ROOMS, DOORS, STAIRS, FLOOR_H } from './layout.js';
 import { CONFIG } from '../config.js';
 import { canvasTex } from './builder.js';
@@ -32,14 +32,14 @@ export class House {
       const R = ROOMS[id];
       const t = carTex.clone(); t.needsUpdate = true;
       t.repeat.set((R.x1 - R.x0) * 1.2, (R.z1 - R.z0) * 1.2);
-      this.carpetMats[id] = new THREE.MeshStandardMaterial({ color: R.carpet, map: t, roughness: 1 });
-      this.wallMats[id] = new THREE.MeshStandardMaterial({ color: R.wall, roughness: 0.95 });
+      this.carpetMats[id] = new LMat({ color: R.carpet, map: t, roughness: 1 });
+      this.wallMats[id] = new LMat({ color: R.wall, roughness: 0.95 });
     }
     const cb = clapboardTexture();
-    this.extMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cb, roughness: 0.9 });
-    this.topMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9 });
-    this.frameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
-    this.glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.2, emissive: 0x000000 });
+    this.extMat = new LMat({ color: 0xffffff, map: cb, roughness: 0.9 });
+    this.topMat = new LMat({ color: 0xf4f1ea, roughness: 0.9 });
+    this.frameMat = new LMat({ color: 0xffffff, roughness: 0.7 });
+    this.glassMat = new LMat({ color: 0xbfe6ff, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.2, emissive: 0x000000 });
 
     this._floors();
     this._walls();
@@ -67,7 +67,7 @@ export class House {
       (this.floorMeshes ||= []).push(m);
     }
     // forjado inferior (visible desde abajo en el hueco)
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.3, 12.4), new THREE.MeshStandardMaterial({ color: 0xcfc7b8 }));
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.3, 12.4), new LMat({ color: 0xcfc7b8 }));
     slab.position.set(0, -0.2, 0); slab.receiveShadow = true;
     this.group.add(slab);
   }
@@ -137,7 +137,7 @@ export class House {
       const m = new THREE.Mesh(geo, mats(mN, mP));
       const c = (t0 + t1) / 2;
       m.position.set(alongX ? c : fixed, (y0 + y1) / 2, alongX ? fixed : c);
-      m.castShadow = true; m.receiveShadow = true;
+      m.castShadow = false; m.receiveShadow = true;
       g.add(m);
     };
     let cur = start;
@@ -240,12 +240,12 @@ export class House {
     this.roofGroup.add(this.roofMesh);
     // luces de Navidad / nieve se añaden en events.js
     // "techo" de la planta alta (visible solo desde fuera): se oculta junto con el tejado
-    const ceil = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.15, 12.4), new THREE.MeshStandardMaterial({ color: 0xf0ebe0 }));
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.15, 12.4), new LMat({ color: 0xf0ebe0 }));
     ceil.position.set(0, FLOOR_H * 2 + 0.05, 0); ceil.receiveShadow = true;
     this.roofGroup.add(ceil);
     // techo de planta baja con hueco para la escalera
     this.ceil0 = new THREE.Group();
-    const addC = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.2, z1 - z0), new THREE.MeshStandardMaterial({ color: 0xf0ebe0 })); m.position.set((x0 + x1) / 2, FLOOR_H - 0.1, (z0 + z1) / 2); m.receiveShadow = true; m.castShadow = true; this.ceil0.add(m); };
+    const addC = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.2, z1 - z0), new LMat({ color: 0xf0ebe0 })); m.position.set((x0 + x1) / 2, FLOOR_H - 0.1, (z0 + z1) / 2); m.receiveShadow = true; m.castShadow = false; this.ceil0.add(m); };
     addC(-8.1, -2, -6.1, 6.1); addC(2, 8.1, -6.1, 6.1); addC(-2, 2, -1, 6.1);
     this.floorGroups[0].add(this.ceil0);
   }
@@ -498,9 +498,9 @@ export class House {
       if (d.kind !== 'arch') {
         const piv = new THREE.Group(); piv.position.set(...(along ? [d.t0 + 0.05, 0, d.w] : [d.w, 0, d.t0 + 0.05]));
         const lw = wd - 0.1;
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? lw : 0.05, d.h - 0.05, along ? 0.05 : lw), new THREE.MeshStandardMaterial({ color: d.kind === 'front' ? 0xB33A3A : 0xC8A27A, roughness: 0.7 }));
-        leaf.position.set(along ? lw / 2 : 0, (d.h - 0.05) / 2, along ? 0 : lw / 2); leaf.castShadow = true; piv.add(leaf);
-        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshStandardMaterial({ color: 0xE6C75A })); knob.position.set(along ? lw - 0.12 : 0.05, 1.05, along ? 0.05 : lw - 0.12); piv.add(knob);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? lw : 0.05, d.h - 0.05, along ? 0.05 : lw), new LMat({ color: d.kind === 'front' ? 0xB33A3A : 0xC8A27A, roughness: 0.7 }));
+        leaf.position.set(along ? lw / 2 : 0, (d.h - 0.05) / 2, along ? 0 : lw / 2); leaf.castShadow = false; piv.add(leaf);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new LMat({ color: 0xE6C75A })); knob.position.set(along ? lw - 0.12 : 0.05, 1.05, along ? 0.05 : lw - 0.12); piv.add(knob);
         fg.add(piv); this.doorObjs.push({ d, piv, ang: 0, cx: along ? m : d.w, cz: along ? d.w : m, along });
       }
       // carteles: en cada lado, el nombre de la habitación a la que lleva

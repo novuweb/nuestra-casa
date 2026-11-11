@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { LMat } from '../world/builder.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Mover } from './mover.js';
 import { makeLabel } from '../ui/labels.js';
 
 const matCache = {};
-const M = (c, r = 0.8) => matCache[c + ':' + r] || (matCache[c + ':' + r] = new THREE.MeshStandardMaterial({ color: c, roughness: r }));
+const M = (c, r = 0.8) => matCache[c + ':' + r] || (matCache[c + ':' + r] = new LMat({ color: c, roughness: r }));
 const sphGeo = new THREE.SphereGeometry(1, 12, 10);
 const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 10);
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);

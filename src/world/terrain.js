@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { grassTexture } from './builder.js';
+import { grassTexture, LMat } from './builder.js';
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const PARK = { x: 5.3, z: -10.0, ry: Math.PI };
@@ -62,7 +62,7 @@ export { natural };
 
 // ---------- malla del terreno ----------
 export function buildTerrain() {
-  const SIZE = 900, SEG = 150;
+  const SIZE = 900, SEG = 100;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -73,10 +73,10 @@ export function buildTerrain() {
     col[i * 3] = c + t * 0.05; col[i * 3 + 1] = c; col[i * 3 + 2] = c - t * 0.02;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 150, uv.getY(i) * 150);
+  const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 100, uv.getY(i) * 100);
   geo.computeVertexNormals();
   const tex = grassTexture(); tex.repeat.set(1, 1);
-  const mat = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 1 });
+  const mat = new LMat({ map: tex, vertexColors: true, roughness: 1 });
   const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true;
   mesh.userData.snow = (v) => { mat.map = v ? null : tex; mat.color.set(v ? 0xeaf3fb : 0xffffff); mat.needsUpdate = true; };
   return mesh;

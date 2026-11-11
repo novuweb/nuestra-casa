@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { LMat } from '../world/builder.js';
 
 // Minijuego 3D: lanzar la pelota a Fingis (arrastra para apuntar, suelta para lanzar)
 export class BallGame {
   constructor(scene) {
     this.scene = scene;
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color: 0xE5E34A, roughness: 0.5 }));
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new LMat({ color: 0xE5E34A, roughness: 0.5 }));
     this.mesh.castShadow = true; this.mesh.visible = false; scene.add(this.mesh);
     this.line = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 1), new THREE.MeshBasicMaterial({ color: 0xFF7A6B, transparent: true, opacity: 0.8, depthTest: false }));
     this.line.rotation.x = -Math.PI / 2; this.line.visible = false; this.line.renderOrder = 10; scene.add(this.line);

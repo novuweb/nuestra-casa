@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { Mover } from '../characters/mover.js';
 import { makeLabel } from '../ui/labels.js';
-import { pick, rand } from '../world/builder.js';
-import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { pick, rand, LMat } from '../world/builder.js';
 
 const matCache = {};
-const M = (c) => matCache[c] || (matCache[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+const M = (c) => matCache[c] || (matCache[c] = new LMat({ color: c, roughness: 0.9 }));
 const sphG = new THREE.SphereGeometry(1, 10, 8);
 const cylG = new THREE.CylinderGeometry(1, 1, 1, 8);
 const coneG = new THREE.ConeGeometry(1, 1, 4);
@@ -65,8 +64,7 @@ export class Cat {
     this.hatAnchor = new THREE.Group(); this.hatAnchor.position.set(0, 0.13, 0); this.head.add(this.hatAnchor);
     // etiqueta + Zzz
     this.label = makeLabel(name); this.label.position.set(0, 0.62 * sc, 0); this.obj.add(this.label);
-    const z = document.createElement('div'); z.className = 'zzz'; z.textContent = 'Zzz';
-    this.zzz = new CSS2DObject(z); this.zzz.position.set(0.1, 0.38 * sc, 0.1); this.zzz.visible = false; this.obj.add(this.zzz);
+    this.zzz = { visible: false };
 
     this.mover = new Mover(this.obj, 1.0);
     this.state = 'idle'; this.timer = rand(1, 6); this.anim = 'sit'; this.time = Math.random() * 10; this.phase = 0;
@@ -116,7 +114,7 @@ export class Cat {
     else { this.anim = 'sit'; this.timer = rand(3, 8); }
   }
 
-  update(dt, ctx) {
+  update(dt, ctx, skip) {
     this.time += dt;
     const m = this.mover;
     if (!this.pinned) {
@@ -139,7 +137,7 @@ export class Cat {
     // maullar
     this.meowTimer -= dt;
     if (this.meowTimer <= 0) { this.meowTimer = rand(20, 60); if (!this.hidden && ctx.onMeow) ctx.onMeow(this); }
-    this._pose(dt);
+    if (!skip) this._pose(dt);
   }
 
   _pose(dt) {

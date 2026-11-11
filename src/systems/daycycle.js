@@ -25,7 +25,7 @@ export class DayCycle {
     this.sun = new THREE.DirectionalLight(0xffffff, 1.0);
     this.sun.castShadow = true;
     this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 120;
-    const s = 24; Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
+    const s = 15; Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03;
     scene.add(this.sun, this.sun.target);
     this.night = 0; this.speed = 24 / (CONFIG.dayMinutes * 60); // horas de juego por segundo

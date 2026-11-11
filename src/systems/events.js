@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { Batch, canvasTex, rand } from '../world/builder.js';
+import { Batch, canvasTex, rand, LMat } from '../world/builder.js';
 
 export const EVENT_OPTIONS = [
   ['auto', 'Automático (según la fecha)'],
@@ -30,7 +30,7 @@ export function parseEvent(sel) {
 
 function hat(type) {
   const g = new THREE.Group();
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+  const mat = (c) => new LMat({ color: c, roughness: 0.8 });
   if (type === 'party') {
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 10), mat([0xF28DB2, 0x5AA9E6, 0xF5CD2F, 0x6BCB77][Math.floor(Math.random() * 4)])); c.position.y = 0.09; g.add(c);
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xffffff)); p.position.y = 0.2; g.add(p);
@@ -48,7 +48,7 @@ function hat(type) {
 
 function ghost() {
   const g = new THREE.Group();
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  const m = new LMat({ color: 0xffffff, roughness: 1 });
   const s = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.4, 0.95, 14, 1, true), m); s.position.y = 0.62; s.material.side = THREE.DoubleSide; g.add(s);
   const top = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), m); top.position.y = 1.1; g.add(top);
   for (const x of [-0.07, 0.07]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), new THREE.MeshBasicMaterial({ color: 0x111111 })); e.position.set(x, 1.02, 0.17); e.scale.set(1, 1.5, 0.5); g.add(e); }
@@ -63,7 +63,7 @@ export class Events {
     for (const k in this.g) { this.g[k].visible = false; scene.add(this.g[k]); }
     this._birthday(); this._christmas(); this._halloween();
     // nieve cayendo
-    const n = 700, pos = new Float32Array(n * 3);
+    const n = 220, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = rand(-35, 35); pos[i * 3 + 1] = rand(0, 28); pos[i * 3 + 2] = rand(-35, 35); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.snowfall = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, transparent: true, opacity: 0.9, depthWrite: false }));
@@ -78,7 +78,7 @@ export class Events {
     const g = this.g.birthday, house = this.w.house;
     // globos
     const cols = [0xF28DB2, 0x5AA9E6, 0xF5CD2F, 0x6BCB77, 0xA77BE0, 0xFF7A6B];
-    const bm = cols.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }));
+    const bm = cols.map((c) => new LMat({ color: c, roughness: 0.4 }));
     for (let i = 0; i < 14; i++) {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), bm[i % 6]); b.scale.y = 1.2;
       const x = -7.3 + (i % 7) * 0.2 + (i > 6 ? 5.2 : 0), z = -5.2 + Math.floor(i / 7) * 0.3, y = 2.0 + Math.sin(i) * 0.3;
@@ -95,10 +95,10 @@ export class Events {
     g.add(fb.build({ cast: false }));
     // tarta en la mesa de la cocina
     const cake = new THREE.Group(); cake.position.set(-2.9, 0.75, 4.4);
-    const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xF7C6D9 })); l1.position.y = 0.07;
-    const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xFFF1D0 })); l2.position.y = 0.2;
+    const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.14, 16), new LMat({ color: 0xF7C6D9 })); l1.position.y = 0.07;
+    const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 16), new LMat({ color: 0xFFF1D0 })); l2.position.y = 0.2;
     cake.add(l1, l2);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.08, 5), new THREE.MeshStandardMaterial({ color: 0x5AA9E6 })); c.position.set(Math.cos(a) * 0.1, 0.30, Math.sin(a) * 0.1); const f = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), new THREE.MeshBasicMaterial({ color: 0xFFC040 })); f.position.set(c.position.x, 0.36, c.position.z); cake.add(c, f); }
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.08, 5), new LMat({ color: 0x5AA9E6 })); c.position.set(Math.cos(a) * 0.1, 0.30, Math.sin(a) * 0.1); const f = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), new THREE.MeshBasicMaterial({ color: 0xFFC040 })); f.position.set(c.position.x, 0.36, c.position.z); cake.add(c, f); }
     g.add(cake); this.cake = cake;
   }
 
@@ -114,12 +114,12 @@ export class Events {
   _christmas() {
     const g = this.g.christmas;
     const tree = new THREE.Group(); tree.position.set(-3.3, 0, -4.9);
-    const gm = new THREE.MeshStandardMaterial({ color: 0x1f7a3a, roughness: 0.9 });
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.4, 8), new THREE.MeshStandardMaterial({ color: 0x6b4a2b })); trunk.position.y = 0.2; tree.add(trunk);
-    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.85 - i * 0.18, 0.9, 12), gm); c.position.y = 0.8 + i * 0.58; c.castShadow = true; tree.add(c); }
+    const gm = new LMat({ color: 0x1f7a3a, roughness: 0.9 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.4, 8), new LMat({ color: 0x6b4a2b })); trunk.position.y = 0.2; tree.add(trunk);
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.85 - i * 0.18, 0.9, 12), gm); c.position.y = 0.8 + i * 0.58; c.castShadow = false; tree.add(c); }
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.15), new THREE.MeshBasicMaterial({ color: 0xFFD84A })); star.position.y = 3.2; tree.add(star);
     const oc = [0xD01012, 0xF5CD2F, 0x5AA9E6, 0xF28DB2];
-    for (let i = 0; i < 26; i++) { const lvl = i % 4, a = i * 2.4; const r = 0.75 - lvl * 0.18; const o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: oc[i % 4], roughness: 0.3, emissive: oc[i % 4], emissiveIntensity: 0.25 })); o.position.set(Math.cos(a) * r * 0.9, 0.6 + lvl * 0.58, Math.sin(a) * r * 0.9); tree.add(o); }
+    for (let i = 0; i < 26; i++) { const lvl = i % 4, a = i * 2.4; const r = 0.75 - lvl * 0.18; const o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new LMat({ color: oc[i % 4], roughness: 0.3, emissive: oc[i % 4], emissiveIntensity: 0.25 })); o.position.set(Math.cos(a) * r * 0.9, 0.6 + lvl * 0.58, Math.sin(a) * r * 0.9); tree.add(o); }
     g.add(tree);
     this.tree = tree;
     // regalos
@@ -139,9 +139,9 @@ export class Events {
     const roofSnow = sb.build({ cast: false }); roofSnow.position.y = 0; this.w.house.roofGroup.add(roofSnow); roofSnow.visible = false; this.roofSnow = roofSnow;
     // muñeco de nieve (se activa con la tarea)
     const sm = new THREE.Group(); sm.position.set(-6, 0, 20); sm.visible = false;
-    const wm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-    [[0.6, 0.55], [0.45, 1.35], [0.32, 2.0]].forEach(([r, y]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), wm); s.position.y = y; s.castShadow = true; sm.add(s); });
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xFF8C1A })); nose.position.set(0, 2.0, 0.34); nose.rotation.x = Math.PI / 2; sm.add(nose);
+    const wm = new LMat({ color: 0xffffff, roughness: 1 });
+    [[0.6, 0.55], [0.45, 1.35], [0.32, 2.0]].forEach(([r, y]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), wm); s.position.y = y; s.castShadow = false; sm.add(s); });
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 6), new LMat({ color: 0xFF8C1A })); nose.position.set(0, 2.0, 0.34); nose.rotation.x = Math.PI / 2; sm.add(nose);
     for (const x of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), new THREE.MeshBasicMaterial({ color: 0x111111 })); e.position.set(x, 2.1, 0.29); sm.add(e); }
     const hatS = hat('santa'); hatS.position.y = 2.28; hatS.scale.setScalar(1.8); sm.add(hatS);
     this.w.garden.group.add(sm); this.snowman = sm;
@@ -149,14 +149,14 @@ export class Events {
 
   _halloween() {
     const g = this.g.halloween;
-    const pm = new THREE.MeshStandardMaterial({ color: 0xFF8C1A, roughness: 0.6, emissive: 0xaa4400, emissiveIntensity: 0.3 });
+    const pm = new LMat({ color: 0xFF8C1A, roughness: 0.6, emissive: 0xaa4400, emissiveIntensity: 0.3 });
     const dark = new THREE.MeshBasicMaterial({ color: 0x2a1500 });
     const mk = (x, z, s) => {
       const p = new THREE.Group(); p.position.set(x, 0.2 + 0.25 * s, z);
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.3 * s, 12, 10), pm); b.scale.y = 0.85; b.castShadow = true; p.add(b);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.3 * s, 12, 10), pm); b.scale.y = 0.85; b.castShadow = false; p.add(b);
       for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.06 * s, 0.1 * s, 3), dark); e.position.set(sx * 0.1 * s, 0.07 * s, 0.28 * s); e.rotation.z = Math.PI; p.add(e); }
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.3 * s, 0.06 * s, 0.05), dark); m.position.set(0, -0.1 * s, 0.28 * s); p.add(m);
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 5), new THREE.MeshStandardMaterial({ color: 0x3f7a2a })); st.position.y = 0.25 * s; p.add(st);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 5), new LMat({ color: 0x3f7a2a })); st.position.y = 0.25 * s; p.add(st);
       g.add(p);
     };
     mk(-2.2, -8.6, 1.1); mk(2.3, -8.5, 0.9); mk(-1.2, -8.9, 0.6); mk(3.4, -9.2, 0.7);
@@ -215,7 +215,7 @@ export class Events {
       addHat(h.girl.headTop, 'witch', 1.0);
       h.boy.rig.add(this.ghostMesh); this.ghostMesh.visible = true; this.ghostMesh.position.y = 0; this.ghostMesh.scale.setScalar(1.8);
       this.hatObjs.push(this.ghostMesh);
-      this.w.cats.forEach((c, i) => { const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x6a2da8 : 0xe8671a, side: THREE.DoubleSide })); cape.position.set(0, 0.0, -0.03); cape.rotation.x = 1.2; c.body.add(cape); this.hatObjs.push(cape); });
+      this.w.cats.forEach((c, i) => { const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new LMat({ color: i % 2 ? 0x6a2da8 : 0xe8671a, side: THREE.DoubleSide })); cape.position.set(0, 0.0, -0.03); cape.rotation.x = 1.2; c.body.add(cape); this.hatObjs.push(cape); });
     }
   }
 

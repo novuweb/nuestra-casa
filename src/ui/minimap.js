@@ -18,8 +18,9 @@ export class Minimap {
     this.big.querySelector('button').onclick = () => { this.big.style.display = 'none'; };
     wrap.querySelector('canvas').addEventListener('click', () => { this.big.style.display = 'grid'; });
     wrap.querySelector('canvas').addEventListener('pointerdown', (e) => e.stopPropagation());
-    this.t = 0;
+    this.t = 0; this.lab = wrap.querySelector('.mm-label'); this.place = '';
   }
+  setPlace(n) { if (n === this.place) return; this.place = n; this.lab.textContent = n ? n + ' · ' + CONFIG.townName : CONFIG.townName + ' · Italia 🇮🇹'; }
 
   _w2m(x, z, c, scale, cx, cz) { return [c / 2 + (x - cx) * scale, c / 2 - (z - cz) * scale]; }
 

@@ -16,7 +16,7 @@ export class UI {
     const hud = this.hud = document.createElement('div'); hud.className = 'hud';
     hud.innerHTML = `
       <div class="clock panel"><span class="ico">☀️</span><span class="day fred">Día 1</span><span class="time">07:00</span></div>
-      <button class="inv panel" title="Toca para soltar"><span class="ic"></span><span class="nm"></span><span class="dest"></span><span class="drop">Soltar ✋</span></button>
+      <button class="inv panel" title="Toca para soltar"><span class="ic"></span><span class="nm"></span><span class="dest"></span></button>
       <div class="topbtns">
         <button class="ibtn" data-b="tasks" title="Tareas">📋<span class="badge">0</span></button>
         <button class="ibtn" data-b="decor" title="Decorar">🖌️</button>
@@ -30,6 +30,8 @@ export class UI {
       <div class="side panel" data-p="settings"><h3 class="fred">⚙️ Ajustes</h3>
         <div class="set-row"><span>Evento especial</span><select id="evsel"></select></div>
         <div class="set-row"><span>Sensibilidad del ratón</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" style="width:120px"></div>
+        <div class="set-row"><span>Mostrar FPS</span><input type="checkbox" id="fpsck"></div>
+        <div class="set-row"><span>Música de fondo</span><input type="checkbox" id="musck"></div>
         <div class="set-row"><span>Calidad gráfica</span><select id="qsel"><option value="auto">Auto</option><option value="low">Ligera</option><option value="high">Alta</option></select></div>
         <div class="set-row"><span>Música y sonidos</span><button class="btn ghost" id="mutebtn">Silenciar</button></div>
         <div class="set-row"><span>Hora del día</span><select id="hsel"><option value="">—</option><option value="7">Mañana</option><option value="13">Mediodía</option><option value="19">Atardecer</option><option value="22">Noche</option></select></div>
@@ -43,7 +45,7 @@ export class UI {
       <button class="switch panel" data-b="switch" title="Cambiar personaje (TAB)"><div class="face" data-k="olmo">${FACES.olmo}</div><div class="face" data-k="agarfa">${FACES.agarfa}</div><span class="tab">TAB</span></button>
       <div class="actionwrap"><button class="actionbtn second" id="act2"></button><button class="actionbtn" id="act1"></button></div>
       <div class="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="30" fill="#fffd" stroke="#0001" stroke-width="7"/><circle id="ringc" cx="37" cy="37" r="30" fill="none" stroke="#FF7A6B" stroke-width="7" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><div class="lbl"></div></div>
-      <div class="toast panel"></div><div class="banner"></div><div class="cross"></div><div class="gedge">➤</div><div class="guidemsg panel"></div>
+      <div class="toast panel"></div><div class="stepbanner"></div><div class="dirarrow">➤<span></span></div><div class="fps"></div><div class="banner"></div><div class="cross"></div><div class="gedge">➤</div><div class="guidemsg panel"></div>
       <div class="joy"><div class="knob"></div></div>
       <div class="carbtns"><button class="cbtn stop" data-c="brake">Frenar</button><button class="cbtn go" data-c="gas">Acelerar</button></div>
       <div class="ballhud"><button class="btn coral" id="ballx">Salir del juego</button></div>
@@ -55,12 +57,13 @@ export class UI {
     evsel.innerHTML = EVENT_OPTIONS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     evsel.onchange = () => game.setEvent(evsel.value);
     this.q('#sens').value = localStorage.getItem('nc_sens') || '1'; this.q('#sens').oninput = (e) => { try { localStorage.setItem('nc_sens', e.target.value); } catch (x) { /* */ } game.sens = +e.target.value; };
+    this.q('#fpsck').onchange = (e) => { game.showFps = e.target.checked; this.q('.fps').style.display = e.target.checked ? 'block' : 'none'; };
+    this.q('#musck').checked = game.audio.music; this.q('#musck').onchange = (e) => { game.audio.init(); game.audio.setMusic(e.target.checked); };
     this.q('#qsel').onchange = (e) => game.setQuality(e.target.value);
     this.q('#hsel').onchange = (e) => { if (e.target.value) { game.day.setHour(+e.target.value); e.target.value = ''; } };
     this.q('#mutebtn').onclick = () => { game.toggleMute(); };
     this.q('#resetbtn').onclick = () => { if (confirm('¿Empezar la partida de cero? Se borrarán tareas, colores y Lego.')) game.resetAll(); };
     hud.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { game.audio.init(); game.audio.click(); game.onButton(b.dataset.b); }));
-    this.q('.inv').onclick = () => game.setHolding(null, true);
     this.q('#act1').addEventListener('click', () => game.doAction(0));
     this.q('#act2').addEventListener('click', () => game.doAction(1));
     this.q('#dclose').onclick = () => game.setDecorate(false);
@@ -82,7 +85,10 @@ export class UI {
   setActive(kind) { this.hud.querySelectorAll('.switch .face').forEach((f) => f.classList.toggle('act', f.dataset.k === kind)); }
   setEventSel(v) { this.q('#evsel').value = v; }
 
-  toast(msg, ms = 2800) {
+  fps(t) { this.q('.fps').textContent = t; }
+  stepBanner(text) { const b = this.q('.stepbanner'); if (text === this._sb) return; this._sb = text; if (!text) { b.classList.remove('show'); return; } b.textContent = text; b.classList.add('show'); }
+  dirArrow(show, rot, dist) { const a = this.q('.dirarrow'); a.classList.toggle('show', show); if (show) { a.style.setProperty('--r', rot + 'rad'); a.querySelector('span').textContent = dist; } }
+  toast(msg, ms = 2000) {
     const t = this.toastEl; t.textContent = msg; t.classList.add('show'); clearTimeout(this.timers.toast);
     this.timers.toast = setTimeout(() => t.classList.remove('show'), ms);
   }
@@ -119,15 +125,17 @@ export class UI {
     this.q('[data-b=settings]').classList.toggle('on', this.q('[data-p=settings]').classList.contains('show'));
   }
   renderTasks(tasks) {
-    const el = this.q('.tlist'); el.innerHTML = '';
-    for (const t of tasks) {
-      const d = document.createElement('div'); d.className = 'task' + (t.done ? ' done' : '');
-      const st = !t.done && t.steps[t.i] ? t.steps[t.i].label : '';
-      const where = t.def.where ? t.def.where(t.p) : t.def.room;
-      d.innerHTML = `<div class="ti">${t.def.icon}</div><div style="flex:1"><div class="tt">${t.title}</div><div class="tr">📍 ${where}</div>${st ? `<div class="tn">➜ ${st}</div>` : ''}</div>`;
+    this.badge(tasks.filter((t) => !t.done).length);
+    if (!this.q('[data-p=tasks]').classList.contains('show')) return;
+    const el = this.q('.tlist'); el.innerHTML = ''; const act = this.g.tasks.active;
+    const ordered = tasks.slice().sort((a, b) => (b === act) - (a === act));
+    for (const t of ordered) {
+      const n = t.steps.length, i = Math.min(t.i, n), pct = t.done ? 100 : Math.round((i / n) * 100);
+      const d = document.createElement('div'); d.className = 'trow' + (t.done ? ' done' : '') + (t === act ? ' act' : '');
+      d.innerHTML = '<div class="ti">' + t.def.icon + '</div><div class="tn2">' + t.title.split(' ').slice(0, 4).join(' ') + '</div><div class="prog" style="--p:' + pct + '"><span>' + (t.done ? '✓' : i + '/' + n) + '</span></div><button class="rst" title="Reiniciar tarea">↺</button>';
+      d.onclick = (e) => { if (e.target.closest('.rst')) { this.g.tasks.resetTask(t); } else { this.g.tasks.setActive(t); this.g.audio.click(); } this.renderTasks(this.g.tasks.list); };
       el.appendChild(d);
     }
-    this.badge(tasks.filter((t) => !t.done).length);
   }
   showDecor(on, roomId) {
     const p = this.q('.decor'); p.classList.toggle('show', on);
@@ -149,7 +157,7 @@ export class UI {
   }
   showSleep(lines, day, mid, end) {
     const s = document.createElement('div'); s.className = 'screen sleep-screen';
-    const items = lines.length ? lines.map((l) => `<li>Hoy habéis ${l}.</li>`).join('') : '<li>Hoy ha sido un día tranquilo y bonito, juntos.</li>';
+    const shown = lines.slice(0, 3); const items = shown.length ? shown.map((l) => '<li>✔ ' + l + '</li>').join('') + (lines.length > 3 ? '<li>…y ' + (lines.length - 3) + ' cosas más 💛</li>' : '') : '<li>Un día tranquilo, juntos 💛</li>';
     s.innerHTML = `<div><div class="moon">🌙</div><h2 class="fred">Buenas noches</h2><p style="font-weight:800;opacity:.8">Día ${day}</p><ul>${items}</ul><p style="opacity:.6">Dulces sueños… 💤</p></div>`;
     this.root.appendChild(s);
     requestAnimationFrame(() => s.classList.add('show'));
@@ -161,7 +169,7 @@ export class UI {
   confetti() {
     const cv = this.cv; cv.width = innerWidth; cv.height = innerHeight;
     const cols = ['#FF7A6B', '#5AA9E6', '#6BCB77', '#F5CD2F', '#F28DB2', '#A77BE0'];
-    for (let i = 0; i < 90; i++) this.parts.push({ x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 520, vy: -Math.random() * 520 - 100, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 12, c: cols[i % 6], w: 6 + Math.random() * 6, t: 1.6 + Math.random() * 0.8 });
+    for (let i = 0; i < 8; i++) this.parts.push({ x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 520, vy: -Math.random() * 520 - 100, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 12, c: cols[i % 6], w: 6 + Math.random() * 6, t: 1.0 });
     if (!this._cf) { this._cf = true; this._last = performance.now(); requestAnimationFrame((t) => this._cfLoop(t)); }
   }
   _cfLoop(now) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, vcMatEmissive, canvasTex, rand, pick } from './builder.js';
+import { Batch, vcMatEmissive, canvasTex, rand, pick, LMat } from './builder.js';
 import { CONFIG } from '../config.js';
 import { ROAD, DRIVE, PAD, PARK, groundY, surfaceY, onRoad, offRoadDist, buildTerrain, buildMountains } from './terrain.js';
 
@@ -11,6 +11,7 @@ export class Town {
     this.group = new THREE.Group();
     this.lightMeshes = [];
     this.mapData = { buildings: [], signs: [] };
+    this.far = [];
     this.terrain = buildTerrain(); this.group.add(this.terrain);
     this.snow = { set visible(v) { this._v = v; this._t.userData.snow(v); }, get visible() { return !!this._v; }, _t: this.terrain };
     this.mountains = buildMountains(); this.group.add(this.mountains);
@@ -37,11 +38,11 @@ export class Town {
   }
 
   _roads() {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+    const mat = new LMat({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
     // normal hacia arriba siempre: recalcular con signo
-    const main = new THREE.Mesh(this._ribbon(ROAD, 4, 0x55575B, 0.0), mat); main.receiveShadow = true; this.group.add(main);
+    const main = new THREE.Mesh(this._ribbon(ROAD, 4, 0x55575B, 0.0), mat); main.receiveShadow = true; this.group.add(main); this.far.push(main);
     const drv = new THREE.Mesh(this._ribbon([{ x: 5.3, z: -15.8, h: 0 }, ...DRIVE.filter((d) => d.x === 5.3), { x: 5.3, z: -24, h: 0 }], 2.5, 0x6c6e72, 0.01), mat); this.group.add(drv);
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(PAD.r, 24), new THREE.MeshStandardMaterial({ color: 0x55575B, roughness: 1 }));
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(PAD.r, 24), new LMat({ color: 0x55575B, roughness: 1 }));
     pad.rotation.x = -Math.PI / 2; pad.position.set(PAD.x, PAD.h + 0.01, PAD.z); pad.receiveShadow = true; this.group.add(pad);
     this.mapData.pad = PAD;
     // línea central discontinua + quitamiedos
@@ -61,7 +62,7 @@ export class Town {
         b.box([ex, p.h + 0.3, ez], [0.1, 0.6, 0.1], 0x8f959c);
       }
     }
-    this.roadDeco = b.build({ cast: false }); this.group.add(this.roadDeco);
+    this.roadDeco = b.build({ cast: false }); this.group.add(this.roadDeco); this.far.push(this.roadDeco);
     // mirador: valla y bancos
     const m = new Batch();
     for (let a = 0.4; a < 6.0; a += 0.28) { const x = PAD.x + Math.cos(a) * 9.6, z = PAD.z + Math.sin(a) * 9.6; m.box([x, PAD.h + 0.55, z], [0.15, 1.1, 0.15], 0x7a5230); }
@@ -122,7 +123,7 @@ export class Town {
     // farolas
     const lm = new Batch();
     for (const [x, z] of [[55, -29], [75, -29], [100, -29], [120, -29], [70, -39], [105, -39]]) { b.cyl([x, 2, z], 0.07, 0.09, 4, 0x2b2b30, 6); lm.sph([x, 4.1, z], 0.28, 0xFFE9B0, [1, 1, 1], 6); }
-    this.buildings = b.build(); this.group.add(this.buildings);
+    this.buildings = b.build(); this.group.add(this.buildings); this.far.push(this.buildings);
     const lampMesh = lm.build({ cast: false, material: vcMatEmissive }); this.group.add(lampMesh); this.lightMeshes.push(lampMesh);
   }
 
@@ -136,7 +137,7 @@ export class Town {
     };
     const free = (x, z) => offRoadDist(x, z) > 9 && !(x > -26 && x < 26 && z > -34 && z < 44) && !(x > 40 && x < 126 && z > -66 && z < -10) && Math.hypot(x - PAD.x, z - PAD.z) > 14;
     let n = 0;
-    for (let i = 0; i < 2600 && n < 420; i++) {
+    for (let i = 0; i < 1800 && n < 240; i++) {
       const x = rand(-330, 400), z = rand(-300, 300);
       const cl = Math.sin(x * 0.03) * Math.sin(z * 0.027 + 1) + Math.sin(x * 0.011 + z * 0.02); // zonas de bosque
       if (cl < 0.2 || !free(x, z)) continue;
@@ -147,7 +148,7 @@ export class Town {
     for (let i = 0; i < 70; i++) { const x = rand(-250, 320), z = rand(-250, 250); if (!free(x, z)) continue; const s = rand(0.6, 2.2); b.sph([x, groundY(x, z) + s * 0.3, z], s, pick([0x9a968e, 0xB8B2A7, 0xA29d95]), [1.2, 0.7, 1], 5); }
     // flores silvestres en prados
     const fc = [0xF5CD2F, 0xffffff, 0xD63A3A, 0xA77BE0, 0xF28DB2];
-    for (let i = 0; i < 380; i++) { const x = rand(26, 220), z = rand(-90, 60); if (!free(x, z)) continue; b.cyl([x, groundY(x, z) + 0.1, z], 0.01, 0.01, 0.2, 0x2f7d32, 3); b.sph([x, groundY(x, z) + 0.22, z], 0.07, fc[i % 5], [1, 0.7, 1], 5); }
+    for (let i = 0; i < 110; i++) { const x = rand(26, 220), z = rand(-90, 60); if (!free(x, z)) continue; b.cyl([x, groundY(x, z) + 0.1, z], 0.01, 0.01, 0.2, 0x2f7d32, 3); b.sph([x, groundY(x, z) + 0.22, z], 0.07, fc[i % 5], [1, 0.7, 1], 5); }
     // vallas rústicas de madera
     for (let i = 0; i < 12; i++) {
       const p = ROAD[10 + i * 3]; if (!p || p.x < 30) continue; const q = ROAD[11 + i * 3]; const ang = Math.atan2(q.x - p.x, q.z - p.z); const nx = Math.cos(ang), nz = -Math.sin(ang);
@@ -155,7 +156,7 @@ export class Town {
       const y = groundY(x, z);
       b.box([x, y + 0.45, z], [0.1, 0.9, 0.1], 0x6b4a33); b.box([x, y + 0.45, z], [0.06, 0.1, 3], 0x8a5a2b, [0, ang, 0]); b.box([x, y + 0.75, z], [0.06, 0.1, 3], 0x8a5a2b, [0, ang, 0]);
     }
-    this.nature = b.build(); this.group.add(this.nature);
+    this.nature = b.build(); this.group.add(this.nature); this.far.push(this.nature);
   }
 
   _sign(text, sub, x, z, ry, bg = '#2F6B4F') {
@@ -165,7 +166,7 @@ export class Town {
       if (sub) { c.font = '500 36px Nunito, sans-serif'; c.fillText(sub, w / 2, 120); }
     });
     const g = new THREE.Group(); const y = surfaceY(x, z);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 0.12), new THREE.MeshStandardMaterial({ color: 0x6b4a33 })); post.position.y = 1.4; g.add(post);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 0.12), new LMat({ color: 0x6b4a33 })); post.position.y = 1.4; g.add(post);
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.8), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); pl.position.set(0, 2.5, 0.08); g.add(pl);
     g.position.set(x, y, z); g.rotation.y = ry; this.group.add(g);
     this.mapData.signs.push({ text, x, z });

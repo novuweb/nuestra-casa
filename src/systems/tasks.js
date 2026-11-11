@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { ROOMS, ROOM_LIST } from '../world/layout.js';
-import { pick, shuffle, rand } from '../world/builder.js';
+import { pick, shuffle, rand, LMat } from '../world/builder.js';
 
 export const ITEMS = {
   pienso: ['Pienso', '🥣'], bolsa: ['Bolsa', '🛍️'], toalla: ['Toalla', '🧖'], ingredientes: ['Ingredientes', '🥕'], desayuno: ['Desayuno', '🍳'],
@@ -12,8 +12,24 @@ export const ITEMS = {
 };
 const ITEM_COLORS = { pienso: 0xC9A06A, bolsa: 0x6BCB77, toalla: 0x5AA9E6, ingredientes: 0xE8873A, desayuno: 0xF5CD2F, platos: 0xffffff, ropa: 0xA77BE0, ropaLimpia: 0xF28DB2, aspiradora: 0xD01012, rastrillo: 0x8a5a2b, cortacesped: 0xD9422b, regadera: 0x3f9e4a, manguera: 0x2da44e, escalera: 0xC9A06A, bombilla: 0xFFE9B0, llave: 0x999999, cepillo: 0xF28DB2, premios: 0x5AA9E6, agua: 0x7fd0ff, correa: 0xD93A3A, tirita: 0xF3C9A0, basura: 0x444444, compra: 0xC9A06A, taburete: 0xB5835A };
 export function itemMesh(id) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.26), new THREE.MeshStandardMaterial({ color: ITEM_COLORS[id] || 0xcccccc, roughness: 0.6 }));
-  m.castShadow = true; return m;
+  const g = new THREE.Group();
+  const add = (geo, color, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, new LMat({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const B = new THREE.BoxGeometry(1, 1, 1), S = new THREE.SphereGeometry(1, 8, 6), C = new THREE.CylinderGeometry(1, 1, 1, 10);
+  switch (id) {
+    case 'toalla': add(B, 0xffffff, 0, 0, 0, 0.3, 0.09, 0.22); add(B, 0xA9D2F5, 0, 0.05, 0, 0.3, 0.015, 0.06); break;
+    case 'pienso': add(B, 0xA0703C, 0, 0.02, 0, 0.22, 0.3, 0.13); add(B, 0x6e4a24, 0, 0.19, 0, 0.22, 0.05, 0.13); add(S, 0xE8D3B0, 0, 0.02, 0.07, 0.05, 0.05, 0.01); for (const x of [-0.045, 0.045]) add(S, 0xE8D3B0, x, 0.07, 0.07, 0.02, 0.02, 0.01); break;
+    case 'desayuno': case 'platos': add(C, 0xffffff, 0, 0, 0, 0.15, 0.02, 0.15); add(S, 0xF5CD2F, 0, 0.03, 0, 0.07, 0.03, 0.07); add(S, 0xD9422b, 0.07, 0.03, 0.03, 0.04, 0.02, 0.04); break;
+    case 'bolsa': add(S, 0x6BCB77, 0, 0, 0, 0.13, 0.15, 0.13); add(C, 0x3f9e4a, 0, 0.16, 0, 0.03, 0.04, 0.03); break;
+    case 'basura': add(S, 0x333333, 0, 0, 0, 0.14, 0.16, 0.14); add(C, 0x111111, 0, 0.17, 0, 0.03, 0.04, 0.03); break;
+    case 'ingredientes': add(S, 0xE8873A, 0, 0, 0, 0.09, 0.09, 0.09); add(S, 0x6BCB77, 0.1, 0, 0, 0.07, 0.07, 0.07); break;
+    case 'cepillo': add(B, 0xF28DB2, 0, 0, 0, 0.14, 0.03, 0.08); add(B, 0x8b5a2b, 0, 0, 0.1, 0.03, 0.03, 0.14); break;
+    case 'regadera': add(C, 0x3f9e4a, 0, 0, 0, 0.1, 0.12, 0.1); add(C, 0x3f9e4a, 0.1, 0.07, 0, 0.015, 0.1, 0.015).rotation.z = -0.8; break;
+    case 'tirita': add(B, 0xF3C9A0, 0, 0, 0, 0.16, 0.02, 0.05); break;
+    case 'premios': add(B, 0x5AA9E6, 0, 0, 0, 0.14, 0.18, 0.08); add(S, 0xF5CD2F, 0, 0.02, 0.05, 0.03, 0.03, 0.01); break;
+    case 'compra': add(B, 0xC9A06A, 0, 0, 0, 0.24, 0.2, 0.18); add(S, 0x6BCB77, 0, 0.14, 0, 0.07, 0.07, 0.07); break;
+    default: add(B, ITEM_COLORS[id] || 0xcccccc, 0, 0, 0, 0.22, 0.18, 0.2);
+  }
+  return g;
 }
 
 const SUMMARY = {
@@ -64,7 +80,8 @@ export class TaskSystem {
     add({ id: 'desayuno', icon: '🥞', room: 'Cocina', daily: true, title: () => 'Preparar el desayuno de los niños', steps: () => [
       S('Sacar los ingredientes', 'cocina.nevera', { give: 'ingredientes' }),
       S('Cocinar el desayuno', 'cocina.fogones', { need: 'ingredientes', dur: 4, give: 'desayuno', anim: 'work' }),
-      S('Servir el desayuno', 'cocina.mesa', { need: 'desayuno', use: true })] });
+      S('Dejar el desayuno en la mesa', 'cocina.mesa', { need: 'desayuno', use: true }),
+      S('Llamar a los niños a desayunar', 'cocina.mesa', { dur: 1.5 })] });
     add({ id: 'gatos_comida', icon: '🐱', room: 'Habitación de los gatos', daily: true, title: () => 'Dar de comer a los gatos', steps: () => [
       S('Coger el pienso', 'cocina.armario', { give: 'pienso' }),
       S('Rellenar los cuencos', 'gatos.cuencos', { need: 'pienso', use: true, dur: 3, anim: 'crouch', fx: () => g.fillBowls() })] });
@@ -273,6 +290,29 @@ export class TaskSystem {
     return null;
   }
 
+  // ===== tarea activa y guía paso a paso =====
+  get active() {
+    let t = this.list.find((x) => x === this._active && !x.done);
+    if (!t) { t = this.list.find((x) => !x.done) || null; this._active = t; }
+    return t;
+  }
+  setActive(t) { this._active = t; }
+  stepText(st) { return st.label.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' '); }
+  guide() {
+    const g = this.g;
+    if (g.dropped) { const d = g.dropped; return { tg: { x: d.x, z: d.z, f: d.f }, text: 'Recoge ' + ITEMS[d.id][0].toLowerCase(), icon: '✋' }; }
+    let r = g.holding ? this.guideFor(g.holding) : null;
+    let t = r ? r.t : this.active, st = r ? r.st : (t && t.steps[t.i]), tg = r ? r.tg : (t && this.targetOf(t));
+    if (!t || !st || !tg) return null;
+    const text = tg.kidFind ? 'Busca a ' + CONFIG.names[tg.kidFind] : this.stepText(st);
+    return { tg, text, icon: t.def.icon, t, st };
+  }
+  resetTask(t) {
+    const g = this.g; t.i = 0; t.done = false; t.p.fled = false; t.p.ladder = false;
+    this.completed = this.completed.filter((id) => id !== t.def.id);
+    g.setHolding(null); g.clearDropped(); t.def.start && t.def.start(t.p); this._active = t; g.save();
+  }
+
   // ===== acciones disponibles cerca del jugador =====
   nearestAction() {
     const g = this.g, pm = g.player.mover; let best = null;
@@ -318,11 +358,11 @@ export class TaskSystem {
     }
     if (st.fx) st.fx();
     if (st.use) g.setHolding(null);
-    if (st.give) g.setHolding(st.give);
+    if (st.give) { g.itemOrigin[st.give] = { x: tg.x, z: tg.z, f: tg.f || 0 }; g.setHolding(st.give); }
     if (st.release && st.kid) g.kids[st.kid].release();
     if (st.kid && !st.release && st.fx === undefined) { /* el niño sigue */ }
     t.i++;
-    g.audio.pop();
+    g.audio.click();
     if (t.i >= t.steps.length) this._complete(t);
     g.save();
   }
@@ -335,7 +375,8 @@ export class TaskSystem {
   }
 
   // ===== marcadores flotantes =====
-  _syncMarkers() {
+  _syncMarkers() { return;
+
     for (const [id, m] of this.markers) { this.g.scene.remove(m.obj); }
     this.markers.clear();
     for (const t of this.pending) {
@@ -345,7 +386,8 @@ export class TaskSystem {
       this.markers.set(t, { obj, el });
     }
   }
-  updateMarkers(t) {
+  updateMarkers(t) { return;
+
     const g = this.g; const tm = performance.now() * 0.003;
     for (const [task, m] of this.markers) {
       if (task.done) { m.obj.visible = false; continue; }

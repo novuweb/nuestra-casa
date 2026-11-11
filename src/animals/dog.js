@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { Mover } from '../characters/mover.js';
 import { makeLabel } from '../ui/labels.js';
-import { rand } from '../world/builder.js';
+import { rand, LMat } from '../world/builder.js';
 
 const matCache = {};
-const M = (c) => matCache[c] || (matCache[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+const M = (c) => matCache[c] || (matCache[c] = new LMat({ color: c, roughness: 0.9 }));
 const sphG = new THREE.SphereGeometry(1, 12, 10);
 const cylG = new THREE.CylinderGeometry(1, 1, 1, 8);
 const coneG = new THREE.ConeGeometry(1, 1, 5);
@@ -49,7 +49,7 @@ export class Dog {
 
   pick() { return { x: rand(-13, 13), z: rand(8.5, 31) }; }
 
-  update(dt, ctx) {
+  update(dt, ctx, skip) {
     this.time += dt;
     const m = this.mover, pl = ctx.player;
     if (!this.locked) {
@@ -80,7 +80,7 @@ export class Dog {
     this.barkT -= dt;
     if (this.barkT <= 0) { this.barkT = rand(18, 50); if (ctx.onBark) ctx.onBark(this); this.barking = 0.5; }
     if (this.barking > 0) this.barking -= dt;
-    this._pose(dt);
+    if (!skip) this._pose(dt);
   }
 
   _pose(dt) {

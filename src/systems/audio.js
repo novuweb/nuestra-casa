@@ -12,8 +12,15 @@ export class AudioSys {
     this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.16; this.musicGain.connect(this.master);
     this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.5; this.sfxGain.connect(this.master);
     this._noise = this._makeNoise();
-    this.startMusic();
+    let m = '0'; try { m = localStorage.getItem('nc_music') || '0'; } catch (e) { /* */ }
+    if (m === '1') this.startMusic();
   }
+  setMusic(on) {
+    try { localStorage.setItem('nc_music', on ? '1' : '0'); } catch (e) { /* */ }
+    if (!this.ctx) return;
+    if (on) { this.musicGain.gain.value = 0.16; this.startMusic(); } else { this.musicGain.gain.value = 0; clearInterval(this._musicTimer); this.musicOn = false; }
+  }
+  get music() { try { return localStorage.getItem('nc_music') === '1'; } catch (e) { return false; } }
   setMuted(m) {
     this.muted = m; try { localStorage.setItem('nc_muted', m ? '1' : '0'); } catch (e) { /* */ }
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05);
