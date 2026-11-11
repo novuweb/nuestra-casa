@@ -268,6 +268,11 @@ export class TaskSystem {
     return { x: spot.x, z: spot.z, f: spot.f || 0, r: st.at === 'puerta.bus' ? 2.2 : 1.55 };
   }
 
+  guideFor(item) {
+    for (const t of this.pending) { const st = t.steps[t.i]; if (st && st.need === item) { const tg = this.targetOf(t); if (tg) return { tg, st, t }; } }
+    return null;
+  }
+
   // ===== acciones disponibles cerca del jugador =====
   nearestAction() {
     const g = this.g, pm = g.player.mover; let best = null;
@@ -285,7 +290,7 @@ export class TaskSystem {
       const d = Math.hypot(tg.x - pm.x, tg.z - pm.z);
       if (d > tg.r) continue;
       if (tg.kidFind) continue; // para llevar al niño: acción genérica "Ven conmigo"
-      consider({ label: st.label, icon: t.def.icon, dur: st.minigame ? 0 : st.dur, anim: st.anim || 'work', task: t, step: st, tg, run: () => this._attempt(t, st, tg), prio: 0 }, d);
+      consider({ label: (st.need && st.use && ITEMS[st.need]) ? 'Dejar ' + ITEMS[st.need][0].toLowerCase() + ': ' + st.label : st.label, icon: t.def.icon, dur: st.minigame ? 0 : st.dur, anim: st.anim || 'work', task: t, step: st, tg, run: () => this._attempt(t, st, tg), prio: 0 }, d);
     }
     return best;
   }

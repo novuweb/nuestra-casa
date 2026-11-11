@@ -19,8 +19,9 @@ export class DayCycle {
   constructor(scene, renderer) {
     this.scene = scene;
     this.hour = CONFIG.startHour; this.day = 1;
-    this.sky = new THREE.Color(); this.scene.background = this.sky; this.scene.fog = new THREE.Fog(0xa8d8f5, 80, 260);
+    this.sky = new THREE.Color(); this.scene.background = this.sky; this.scene.fog = new THREE.Fog(0xCFE3F2, 150, 620);
     this.hemi = new THREE.HemisphereLight(0xfff4e0, 0xc9b79a, 0.7); scene.add(this.hemi);
+    this.indoor = new THREE.AmbientLight(0xFFE2B8, 0); scene.add(this.indoor);
     this.sun = new THREE.DirectionalLight(0xffffff, 1.0);
     this.sun.castShadow = true;
     this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 120;
@@ -45,7 +46,7 @@ export class DayCycle {
     let i = 0; while (i < SKY.length - 2 && h >= SKY[i + 1][0]) i++;
     const a = SKY[i], b = SKY[i + 1]; const k = (h - a[0]) / (b[0] - a[0]);
     this.sky.copy(this.tmpA.setHex(a[1]).lerp(this.tmpB.setHex(b[1]), k));
-    this.scene.fog.color.copy(this.sky);
+    this.scene.fog.color.copy(this.sky).lerp(this.tmpA.setHex(0xCFE3F2), Math.min(1, (a[2] + (b[2] - a[2]) * k) * 0.9));
     const sunI = a[2] + (b[2] - a[2]) * k;
     this.sun.intensity = sunI; this.sun.color.copy(this.tmpA.setHex(a[3]).lerp(this.tmpB.setHex(b[3]), k));
     this.hemi.intensity = a[4] + (b[4] - a[4]) * k;

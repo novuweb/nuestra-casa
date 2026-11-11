@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Batch, vcMat, vcMatEmissive, carpetTexture, clapboardTexture } from './builder.js';
 import { ROOMS, DOORS, STAIRS, FLOOR_H } from './layout.js';
+import { CONFIG } from '../config.js';
+import { canvasTex } from './builder.js';
 
 const WT = 0.2; // grosor de pared
 const WH = 3;   // altura de pared
@@ -41,6 +43,7 @@ export class House {
 
     this._floors();
     this._walls();
+    this._doors();
     this._stairs();
     this._roof();
     this._porch();
@@ -144,7 +147,6 @@ export class House {
       piece(h.t0, h.t1, h.y1, WH);
       cur = h.t1;
       if (h.glass) this._windowFrame(g, alongX, fixed, h);
-      if (h.kind === 'front') this._frontDoor(g, alongX, fixed, h);
       if (h.kind === 'garage') this._garageDoor(g, alongX, fixed, h);
     }
     piece(cur, end, 0, WH);
@@ -295,8 +297,6 @@ export class House {
     b.box([-7.0, 1.0, -5.78], [1.6, 2.0, 0.4], 0x7a5c3e);
     const bc = [0xD01012, 0xF5CD2F, 0x0055BF, 0x237841, 0xF4F4F4, 0xE8873A];
     for (let r = 0; r < 4; r++) { b.box([-7.0, 0.5 * r + 0.25, -5.6], [1.5, 0.04, 0.35], 0x5e4630); for (let i = 0; i < 6; i++) b.box([-7.65 + i * 0.26, 0.5 * r + 0.42, -5.62], [0.16, 0.3, 0.22], bc[(i + r) % 6]); }
-    // lámpara de pie
-    b.cyl([-7.5, 0.8, -1.0], 0.03, 0.03, 1.6, 0x444444, 6); b.cyl([-7.5, 0.03, -1.0], 0.2, 0.2, 0.05, 0x444444, 12);
     // mesa auxiliar / planta
     b.cyl([-2.6, 0.2, -5.5], 0.18, 0.15, 0.4, 0xC76A22, 10); b.sph([-2.6, 0.7, -5.5], 0.35, 0x3f9e4a); b.sph([-2.5, 0.95, -5.45], 0.22, 0x4dbb5a);
 
@@ -371,13 +371,6 @@ export class House {
     this.groundFurn = b.build();
     this.floorGroups[0].add(this.groundFurn);
 
-    // lámparas emisivas separadas (para noche)
-    const lb = new Batch();
-    lb.sph([-7.5, 1.7, -1.0], 0.25, 0xFFE9B0); lb.sph([-4.6, 2.6, 2.6], 0.2, 0xFFE9B0);
-    lb.sph([-2.9, 2.5, 4.4], 0.2, 0xFFE9B0); lb.sph([0.8, 2.6, 3.0], 0.2, 0xFFE9B0); lb.sph([0, 2.6, -3.5], 0.2, 0xFFE9B0);
-    lb.sph([4.2, 2.6, 3.0], 0.15, 0xFFE9B0); lb.sph([6.8, 2.6, 3.0], 0.15, 0xFFE9B0); lb.sph([5, 2.6, -3.5], 0.2, 0xFFE9B0);
-    lb.sph([-5, 2.6, -3], 0.2, 0xFFE9B0);
-    const lm = lb.build({ cast: false, material: vcMatEmissive }); this.floorGroups[0].add(lm); this.lightMeshes.push(lm);
   }
 
   _furnitureUpper() {
@@ -388,7 +381,7 @@ export class House {
     b.box([-7.75, 1.0, -3.5], [0.2, 1.1, 2.1], 0x8b6b4a);
     b.box([-7.3, 0.85, -4.1], [0.5, 0.2, 0.7], 0xA9D2F5); b.box([-7.3, 0.85, -2.9], [0.5, 0.2, 0.7], 0xF7C6D9);
     b.box([-5.6, 0.95, -3.5], [0.4, 0.15, 1.9], 0xE8A0A0);
-    for (const z of [-5.1, -1.9]) { b.box([-7.6, 0.28, z], [0.5, 0.56, 0.5], 0xA67C52); b.cyl([-7.6, 0.75, z], 0.09, 0.14, 0.3, 0xDDDDDD, 8); }
+    for (const z of [-5.1, -1.9]) b.box([-7.6, 0.28, z], [0.5, 0.56, 0.5], 0xA67C52);
     b.box([-4.0, 1.1, -5.65], [2.2, 2.2, 0.6], 0xE9E1D2); b.box([-4.0, 1.1, -5.34], [0.04, 2.1, 0.02], 0xB5AA95);
     b.cyl([-4.5, 0.03, -2.8], 1.3, 1.3, 0.04, 0xD9B8A0, 20);
     // ---- HIJO (azul) ----
@@ -420,12 +413,6 @@ export class House {
     b.box([-4.6, 0.04, 0], [0.04, 0.04, 0.04], 0xffffff);
     this.upperFurn = b.build();
     this.floorGroups[1].add(this.upperFurn);
-    // lámparas emisivas
-    const lb = new Batch();
-    lb.sph([-4.4, 2.6, -3.5], 0.2, 0xFFE9B0); lb.sph([-5.5, 2.6, 3.5], 0.2, 0xFFE9B0); lb.sph([-0.5, 2.6, 3.5], 0.2, 0xFFE9B0);
-    lb.sph([5, 2.6, 3.5], 0.2, 0xFFE9B0); lb.sph([5, 2.6, -3.5], 0.2, 0xFFE9B0); lb.sph([0, 2.6, 0], 0.15, 0xFFE9B0);
-    lb.sph([-7.6, 0.98, -5.1], 0.1, 0xFFE9B0); lb.sph([-7.6, 0.98, -1.9], 0.1, 0xFFE9B0);
-    const lm = lb.build({ cast: false, material: vcMatEmissive }); this.floorGroups[1].add(lm); this.lightMeshes.push(lm);
 
     // peluches y bloques de ropa de cama extra: nada
   }
@@ -474,6 +461,67 @@ export class House {
       { x: 2.4, z: 5.4, f: 0, room: 'la habitación de los gatos' }, { x: -7.2, z: -5.3, f: 1, room: 'el dormitorio' }, { x: 7.2, z: -5.3, f: 1, room: 'la habitación Lego' },
       { x: 3.0, z: 5.3, f: 1, room: 'el baño de arriba' }, { x: -7.3, z: 2.0, f: 1, room: 'la habitación azul' }, { x: -2.4, z: 5.4, f: 1, room: 'la habitación rosa' },
     ];
+  }
+
+
+  // ---------- puertas que se abren solas + carteles ----------
+  _doors() {
+    this.doorObjs = [];
+    const SIGN = {
+      dorm: { t: 'Habitación de ' + CONFIG.names.olmo + ' y ' + CONFIG.names.agarfa, bg: '#F6EEE0', fg: '#2D2A32' },
+      hijo: { t: 'Habitación del niño', bg: '#A9D2F5', fg: '#2D2A32' }, hija: { t: 'Habitación de la niña', bg: '#F7C6D9', fg: '#2D2A32' },
+      lego: { t: 'Habitación Lego', bg: '#F5CD2F', fg: '#D01012' }, gatos: { t: 'Habitación de los gatos', bg: '#BFE3D0', fg: '#2D2A32', paw: true },
+      salon: { t: 'Salón', bg: '#F1E8D8', fg: '#2D2A32' }, cocina: { t: 'Cocina', bg: '#FBF1D4', fg: '#2D2A32' }, bano: { t: 'Baño', bg: '#DDEFF5', fg: '#2D2A32' }, bano2: { t: 'Baño', bg: '#DDEFF5', fg: '#2D2A32' },
+      lavadero: { t: 'Lavadero', bg: '#EEEAF6', fg: '#2D2A32' }, garaje: { t: 'Garaje', bg: '#E4E4E0', fg: '#2D2A32' }, garden: { t: 'Jardín', bg: '#CDEBC0', fg: '#2D2A32' },
+    };
+    const plaque = (s) => {
+      const tex = canvasTex(512, 128, (c, w, h) => {
+        c.fillStyle = s.bg; c.beginPath(); c.roundRect(3, 3, w - 6, h - 6, 30); c.fill(); c.strokeStyle = 'rgba(45,42,50,.35)'; c.lineWidth = 5; c.stroke();
+        c.fillStyle = s.fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+        let fs = 54; c.font = '600 ' + fs + 'px Fredoka, Nunito, sans-serif'; const maxW = s.paw ? w - 150 : w - 50;
+        while (c.measureText(s.t).width > maxW && fs > 22) { fs -= 2; c.font = '600 ' + fs + 'px Fredoka, Nunito, sans-serif'; }
+        c.fillText(s.t, s.paw ? w / 2 + 40 : w / 2, h / 2 + 3);
+        if (s.paw) { c.font = '56px serif'; c.fillText('🐾', 62, h / 2 + 5); }
+      });
+      return new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    };
+    for (const d of DOORS) {
+      const fg = this.floorGroups[d.f]; const m = (d.t0 + d.t1) / 2; const along = d.axis === 'x';
+      const wd = d.t1 - d.t0;
+      // marco blanco (arcos sin hoja)
+      const fb = new Batch();
+      const P = (t, y) => along ? [t, y, d.w] : [d.w, y, t];
+      const S2 = (a, b2) => along ? [a, b2, 0.3] : [0.3, b2, a];
+      fb.box(P(d.t0, d.h / 2), S2(0.09, d.h), 0xffffff); fb.box(P(d.t1, d.h / 2), S2(0.09, d.h), 0xffffff); fb.box(P(m, d.h), S2(wd + 0.09, 0.09), 0xffffff);
+      fg.add(fb.build({ cast: false }));
+      // hoja
+      if (d.kind !== 'arch') {
+        const piv = new THREE.Group(); piv.position.set(...(along ? [d.t0 + 0.05, 0, d.w] : [d.w, 0, d.t0 + 0.05]));
+        const lw = wd - 0.1;
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(along ? lw : 0.05, d.h - 0.05, along ? 0.05 : lw), new THREE.MeshStandardMaterial({ color: d.kind === 'front' ? 0xB33A3A : 0xC8A27A, roughness: 0.7 }));
+        leaf.position.set(along ? lw / 2 : 0, (d.h - 0.05) / 2, along ? 0 : lw / 2); leaf.castShadow = true; piv.add(leaf);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshStandardMaterial({ color: 0xE6C75A })); knob.position.set(along ? lw - 0.12 : 0.05, 1.05, along ? 0.05 : lw - 0.12); piv.add(knob);
+        fg.add(piv); this.doorObjs.push({ d, piv, ang: 0, cx: along ? m : d.w, cz: along ? d.w : m, along });
+      }
+      // carteles: en cada lado, el nombre de la habitación a la que lleva
+      const sides = [[d.a, d.b, -1], [d.b, d.a, 1]];
+      for (const [from, to, sgn] of sides) {
+        const key = to === 'frontyard' || to === 'recibidor' || to === 'pasillo' || to === 'landing' ? null : to;
+        if (!key || !SIGN[key]) continue;
+        const p = plaque(SIGN[key]);
+        if (along) { p.position.set(m, d.h + 0.32, d.w + sgn * 0.12); p.rotation.y = sgn < 0 ? Math.PI : 0; }
+        else { p.position.set(d.w + sgn * 0.12, d.h + 0.32, m); p.rotation.y = sgn < 0 ? -Math.PI / 2 : Math.PI / 2; }
+        fg.add(p);
+      }
+    }
+  }
+  updateDoors(dt, ents) {
+    for (const o of this.doorObjs) {
+      let near = false;
+      for (const e of ents) { if (e.f === o.d.f && Math.abs(e.x - o.cx) < 1.7 && Math.abs(e.z - o.cz) < 1.7) { near = true; break; } }
+      o.ang += ((near ? 1.75 : 0) - o.ang) * Math.min(1, dt * 7);
+      o.piv.rotation.y = o.along ? -o.ang : o.ang;
+    }
   }
 
   // ---------- API ----------

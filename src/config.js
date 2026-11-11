@@ -65,3 +65,8 @@ export const CONFIG = {
     0xD5C8F0, 0xF4F1EA, 0xD8C8A8, 0xB5B5B5, 0x8FA7B8, 0xE8A0A0,
   ],
 };
+
+// ---- v2 ----
+CONFIG.townName = 'Borgo Fiorito';
+CONFIG.eyeHeights = { olmo: 1.78, agarfa: 1.40 };
+CONFIG.walkSpeed = 3.0;   // m/s (correr = x2)

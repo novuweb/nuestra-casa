@@ -5,8 +5,9 @@ import './ui/style.css';
 import { CONFIG } from './config.js';
 import { House } from './world/house.js';
 import { Garden } from './world/garden.js';
-import { Town, PARK } from './world/town.js';
-import { ROOMS, insideHouse, walkable, zoneAt, ALL_ZONES } from './world/layout.js';
+import { Town } from './world/town.js';
+import { PARK, surfaceY } from './world/terrain.js';
+import { ROOMS, insideHouse, walkable, zoneAt, ALL_ZONES, findPath, stairH, inStairs } from './world/layout.js';
 import { Human } from './characters/human.js';
 import { Kid, Partner, sitAt } from './characters/people.js';
 import { Cat } from './animals/cat.js';
@@ -21,7 +22,9 @@ import { playCats } from './minigames/cats.js';
 import { BallGame } from './minigames/ball.js';
 import { UI } from './ui/hud.js';
 import { Input } from './ui/controls.js';
-import { rand, pick } from './world/builder.js';
+import { rand, pick, Batch, vcMatEmissive } from './world/builder.js';
+import { showSelect } from './ui/select.js';
+import { Minimap } from './ui/minimap.js';
 
 const SAVE_KEY = 'nuestra_casa_v1';
 const SEATS = {
@@ -41,6 +44,7 @@ class Game {
     this._initSystems();
     this._initInput();
     this.holding = null; this.act = null; this.driving = false; this.paused = true; this.started = false; this.curActions = []; this.vf = 1;
+    this.camMode = 2; this.yaw = 0; this.pitch = 0.12; this.locked = false; this.camTrans = null; this._rawPos = null; this.guideTarget = null; this.lastZone = null;
     this.viewFloor = null; this.decorMode = false; this.decorRoom = null; this.sleeping = false;
     this.toys = []; this.pendingAction = [];
     this.setQuality('auto');
@@ -49,7 +53,8 @@ class Game {
     this.ui.renderTasks(this.tasks.list);
     this.ui.setMute(this.audio.muted);
     this._titleScene();
-    this.ui.showTitle(() => this.start());
+    this.lastChar = (() => { try { return localStorage.getItem('nuestra_casa_char'); } catch (e) { return null; } })() || this.player.kind;
+    this.ui.showTitle(() => showSelect(this.root, this.lastChar, (k) => this.start(k)));
     this.clock = { t0: performance.now(), last: performance.now(), getDelta() { const n = performance.now(), d = (n - this.last) / 1000; this.last = n; return d; }, get elapsedTime() { return (performance.now() - this.t0) / 1000; } };
     renderer_loop(this);
   }
@@ -61,7 +66,7 @@ class Game {
     r.domElement.className = 'webgl'; this.root.appendChild(r.domElement);
     this.css = new CSS2DRenderer(); this.css.domElement.className = 'css2d'; this.root.appendChild(this.css.domElement);
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 600);
+    this.camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 2600);
     this.camera.position.set(14, 10, -24);
     const c = this.controls = new OrbitControls(this.camera, r.domElement);
     c.enablePan = false; c.enableDamping = true; c.dampingFactor = 0.09; c.minDistance = 5; c.maxDistance = 42;
@@ -95,6 +100,15 @@ class Game {
     this.car = new Car(); s.add(this.car.group);
     this.lego = new Lego(this.house);
     this.ball = new BallGame(s);
+    this.roomLights = [];
+    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xFFE2B8, 0, 12, 1.5); l.castShadow = false; s.add(l); this.roomLights.push(l); }
+    { // farolillos del jardín (solo emisivos)
+      const lb = new Batch(); const spots = [];
+      for (let i = 0; i < 12; i++) spots.push([-4.0 + Math.sin(i * 0.7) * 0.5 + i * 0.7, 7.5 + i * 0.95]);
+      spots.push([2.2, 12.5], [5.8, 12.5], [4, 10.8], [4, 15.2], [8, 9]);
+      for (const [x, z] of spots) { lb.cyl([x, 0.3, z], 0.02, 0.02, 0.6, 0x4a4a4a, 4); lb.sph([x, 0.68, z], 0.12, 0xFFE9B0, [1, 1, 1], 6); }
+      const lm = lb.build({ cast: false, material: vcMatEmissive }); this.garden.group.add(lm); this.house.lightMeshes.push(lm, ...this.town.lightMeshes);
+    }
     this.puffs = [];
     // cuencos
     this.bowls = new THREE.Group(); this.bowls.visible = false;
@@ -135,6 +149,7 @@ class Game {
     this.audio = new AudioSys();
     this.ui = new UI(this.root, this);
     this.input = new Input(this.ui.hud);
+    this.minimap = new Minimap(this.root, this);
     this.ui.showJoy(this.input.touch);
     this.events = new Events(this.scene, { house: this.house, garden: this.garden, town: this.town, humans: this.humans, cats: this.cats, dog: this.dog });
     this.tasks = new TaskSystem(this);
@@ -143,24 +158,61 @@ class Game {
 
   // ---------- entrada ----------
   _initInput() {
-    const dom = this.renderer.domElement; let down = null;
+    const dom = this.renderer.domElement; let down = null, look = null;
+    try { this.sens = parseFloat(localStorage.getItem('nc_sens') || '1') || 1; } catch (e) { this.sens = 1; }
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; this.ui.crosshair(this.locked && this.camMode < 2); });
+    document.addEventListener('mousemove', (e) => { if (this.locked && this.camMode < 2) this._look(e.movementX, e.movementY, 0.0022); });
     dom.addEventListener('pointerdown', (e) => {
       this.audio.init();
+      if (this.camMode < 2 && this.started && !this.paused && !this.driving && !this.ball.active && !this.sleeping) {
+        if (e.pointerType === 'mouse') {
+          if (!this.locked) { dom.requestPointerLock && dom.requestPointerLock(); return; }
+          if (e.button === 0) { this.doAction(0); return; }
+        } else if (e.clientX > innerWidth * 0.45) { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+      }
       down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
       if (this.ball.active) this.ball.pointerDown(e.clientX, e.clientY);
     });
-    dom.addEventListener('pointermove', (e) => { if (this.ball.active) this.ball.pointerMove(e.clientX, e.clientY); });
+    dom.addEventListener('pointermove', (e) => {
+      if (look && e.pointerId === look.id) { this._look(e.clientX - look.x, e.clientY - look.y, 0.0055); look.x = e.clientX; look.y = e.clientY; return; }
+      if (this.ball.active) this.ball.pointerMove(e.clientX, e.clientY);
+    });
     dom.addEventListener('pointerup', (e) => {
+      if (look && e.pointerId === look.id) { look = null; return; }
       if (this.ball.active) { this.ball.pointerUp(); down = null; return; }
       if (!down || e.pointerId !== down.id) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
       if (moved < 8 && dt < 450) this._tap(e.clientX, e.clientY);
     });
+    dom.addEventListener('pointercancel', (e) => { if (look && e.pointerId === look.id) look = null; });
     this.input.onKey = {
       e: () => this.doAction(0), q: () => this.doAction(1), tab: () => this.switchChar(), c: () => this.centerCam(),
-      f: () => this.onButton('floor'), t: () => this.onButton('tasks'),
+      f: () => this.onButton('floor'), t: () => this.onButton('tasks'), v: () => this.cycleCam(),
     };
     this.input.onKey[' '] = () => this.doAction(0);
+  }
+  _look(dx, dy, k) {
+    this.yaw -= dx * k * this.sens; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dy * k * this.sens));
+  }
+  facing() { return this.camMode < 2 ? this.yaw : this.player.mover.heading; }
+  cycleCam() { if (this.driving || !this.started) return; this.setCamMode((this.camMode + 1) % 3); }
+  setCamMode(m) {
+    const cam = this.camera, dir = new THREE.Vector3(); cam.getWorldDirection(dir);
+    this.camTrans = { t: 0, pos: cam.position.clone(), tgt: cam.position.clone().addScaledVector(dir, 10), fov: cam.fov };
+    const prev = this.camMode; this.camMode = m;
+    const pm = this.player.mover;
+    if (m < 2) {
+      this.controls.enabled = false;
+      if (prev === 2) { this.yaw = pm.heading; this.pitch = 0.12; }
+    } else {
+      this.controls.enabled = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      const t = this.controls.target; t.set(pm.x, pm.y + 1, pm.z);
+      cam.position.set(pm.x - Math.sin(this.yaw) * 11, pm.y + 9, pm.z - Math.cos(this.yaw) * 11); this._rawPos = null;
+    }
+    const names = ['Primera persona 👁️', 'Tercera persona cercana 🎬', 'Vista lejana 🏠'];
+    this.toast('Cámara: ' + names[m] + (m < 2 && !this.input.touch ? ' · haz clic para mirar con el ratón (ESC lo suelta)' : ''));
+    this.ui.crosshair(this.locked && m < 2);
   }
 
   _ray(cx, cy) {
@@ -168,7 +220,7 @@ class Game {
     const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, this.camera); return rc;
   }
   _tap(cx, cy) {
-    if (this.paused || this.driving || this.act || this.sleeping) return;
+    if (this.paused || this.driving || this.act || this.sleeping || this.camMode < 2) return;
     const rc = this._ray(cx, cy);
     if (this.decorMode) {
       const hits = rc.intersectObjects(this.house.floorMeshes.filter((m) => m.parent.visible), false);
@@ -213,6 +265,7 @@ class Game {
     } else if (b === 'mute') this.toggleMute();
     else if (b === 'switch') this.switchChar();
     else if (b === 'center') this.centerCam();
+    else if (b === 'camera') this.cycleCam();
   }
   toggleMute() { this.audio.init(); this.audio.setMuted(!this.audio.muted); this.ui.setMute(this.audio.muted); }
   setDecorate(on) {
@@ -241,6 +294,7 @@ class Game {
     this.centerCam(true);
   }
   centerCam(snap) {
+    if (this.camMode < 2) { this.yaw = this.player.mover.heading; return; }
     const p = this.player.mover; const off = this.camera.position.clone().sub(this.controls.target);
     this.controls.target.set(p.x, p.y + 1, p.z);
     if (snap) this.camera.position.copy(this.controls.target).add(off);
@@ -470,7 +524,9 @@ class Game {
     this.player.setActive(false);
     this.vf = 1;
   }
-  start() {
+  start(kind) {
+    if (kind && kind !== this.player.kind) { const t = this.player; this.player = this.partner; this.partner = t; }
+    try { localStorage.setItem('nuestra_casa_char', this.player.kind); } catch (e) { /* */ }
     this.audio.init(); this.started = true; this.controls.autoRotate = false;
     this.cats.forEach((c) => { if (c.pinned) c.unpin(); });
     this.kids.boy.release(); this.kids.girl.release(); this.dog.locked = false; this.dog.mover.place(-3, 12, 0);
@@ -541,8 +597,15 @@ class Game {
       if (this.viewFloor !== null) this.vf = this.viewFloor; else this.vf = (inside && pm.f === 0) ? 0 : 1;
     }
     this.house.setViewFloor(this.vf, !inside || this.viewFloor === 1 && false);
-    this.house.roofGroup.visible = this.vf >= 1 && !inside; this.house.ceil0.visible = this.vf >= 1 && !inside && this.viewFloor !== 0;
-    if (!this.driving) this.house.updateCutaway(this.camera.position, { x: px, z: pz, inside }, dt, 'cut');
+    const near = this.camMode < 2 && !this.driving && this.started;
+    this.house.roofGroup.visible = this.vf >= 1 && (!inside || (near && pm.f === 1));
+    this.house.ceil0.visible = (this.vf >= 1 && !inside && this.viewFloor !== 0) || (near && inside && pm.f === 0);
+    if (!this.driving) this.house.updateCutaway(this.camera.position, { x: px, z: pz, inside }, dt, near ? 'up' : 'cut');
+    this._lighting(pm, inside, px, pz);
+    if (!this._doorEnts) this._doorEnts = [this.humans.olmo.mover, this.humans.agarfa.mover, this.kids.boy.mover, this.kids.girl.mover, ...this.cats.map((c) => c.mover)];
+    this.house.updateDoors(dt, this._doorEnts);
+    this.town.setSky(this.day.sky, this.day.hour, this.day.nightFull);
+    if (!this.driving && this.started) { const fp = this.camMode === 0; player.rig.visible = !fp; player.ring.visible = !fp && this.started; if (fp) player.label.visible = false; }
     // entidades según planta visible
     const vis = (f) => f === 0 || this.vf >= 1;
     for (const h of [this.humans.olmo, this.humans.agarfa]) { if (this.driving && (h === this.player || (h === this.partner && this.partnerRides))) continue; h.setVisible(vis(h.mover.f) && !this._hiddenSet?.has(h)); }
@@ -554,6 +617,9 @@ class Game {
     this.curActions = (this.started && !this.paused && !this.act && !this.sleeping) ? this.computeActions() : [];
     this.ui.setActions(this.curActions.map((a) => ({ label: a.label, icon: a.icon })));
     this.tasks.updateMarkers(T);
+    this._guide(dt, T, pm);
+    this._roomBanner(pm);
+    this._mmT = (this._mmT || 0) + dt; if (this._mmT > 0.06) { this.minimap.update(this._mmT); this._mmT = 0; }
 
     // progreso
     if (this.act) {
@@ -566,16 +632,127 @@ class Game {
     this.pendingRefresh = (this.pendingRefresh || 0) - dt; if (this.pendingRefresh <= 0) { this.pendingRefresh = 1.0; this.refreshPanel(); }
 
     // ---- cámara ----
-    if (this.driving) this._driveCam(dt);
-    else if (this.started) {
-      const tx = pm.x, ty = pm.y + 1.0, tz = pm.z; const t = this.controls.target;
-      const k = 1 - Math.pow(0.0004, dt);
-      const dx = (tx - t.x) * k, dy = (ty - t.y) * k, dz = (tz - t.z) * k;
-      t.x += dx; t.y += dy; t.z += dz; this.camera.position.x += dx; this.camera.position.y += dy; this.camera.position.z += dz;
-    }
-    if (!this.driving) this.controls.update();
+    this._updateCamera(dt, pm, player);
     this.renderer.render(this.scene, this.camera);
     this.css.render(this.scene, this.camera);
+  }
+
+  _updateCamera(dt, pm, player) {
+    const cam = this.camera;
+    if (this.driving) { this._driveCam(dt); return; }
+    if (!this.started) { this.controls.update(); return; }
+    const wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3(); let fov = 45;
+    if (this.camMode === 2) {
+      if (this._rawPos) cam.position.copy(this._rawPos);
+      const t = this.controls.target, k = 1 - Math.pow(0.0004, dt);
+      const dx = (pm.x - t.x) * k, dy = (pm.y + 1.0 - t.y) * k, dz = (pm.z - t.z) * k;
+      t.x += dx; t.y += dy; t.z += dz; cam.position.x += dx; cam.position.y += dy; cam.position.z += dz;
+      this.controls.update();
+      this._rawPos = cam.position.clone(); wantPos.copy(cam.position); wantTgt.copy(t);
+    } else {
+      this._rawPos = null;
+      const eye = pm.y + (this.camMode === 0 ? CONFIG.eyeHeights[player.kind] : player.height * 0.95);
+      const cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+      if (this.camMode === 0) { wantPos.set(pm.x, eye, pm.z); wantTgt.copy(wantPos).add(dir); fov = 72; }
+      else {
+        const head = new THREE.Vector3(pm.x, eye, pm.z), right = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+        const want = head.clone().addScaledVector(dir, -2.5).addScaledVector(right, 0.5); want.y += 0.35;
+        wantPos.copy(this._collide(head, want, pm)); wantTgt.copy(head).addScaledVector(dir, 6);
+      }
+    }
+    const tr = this.camTrans;
+    if (tr) {
+      tr.t += dt; const u = Math.min(1, tr.t / 0.4), e = u * u * (3 - 2 * u);
+      cam.position.copy(tr.pos).lerp(wantPos, e); cam.lookAt(tr.tgt.clone().lerp(wantTgt, e)); cam.fov = tr.fov + (fov - tr.fov) * e; cam.updateProjectionMatrix();
+      if (u >= 1) this.camTrans = null;
+    } else {
+      if (this.camMode < 2) { cam.position.copy(wantPos); cam.lookAt(wantTgt); }
+      if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    }
+  }
+  // la cámara no atraviesa paredes dentro de la casa
+  _collide(head, want, pm) {
+    const base = pm.f * 3; want.y = Math.min(Math.max(want.y, base + 0.35), base + 2.75);
+    if (!insideHouse(head.x, head.z) || inStairs(pm.x, pm.z)) { want.y = Math.max(want.y, 0.4); return want; }
+    const last = head.clone();
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16, x = head.x + (want.x - head.x) * t, z = head.z + (want.z - head.z) * t;
+      if (!walkable(x, z, pm.f, 0.12)) break;
+      last.set(x, head.y + (want.y - head.y) * t, z);
+    }
+    return last;
+  }
+
+  _lighting(pm, inside, px, pz) {
+    const night = this.day.nightFull;
+    this.day.indoor.intensity = inside ? 0.2 + 0.5 * night : 0.03 * night;
+    const f = this.driving ? 0 : pm.f; const rooms = [];
+    for (const id in ROOMS) { const R = ROOMS[id]; if (R.void || R.f !== f) continue; const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; rooms.push({ cx, cz, d: Math.hypot(cx - px, cz - pz) }); }
+    rooms.sort((a, b) => a.d - b.d);
+    const inten = 3 + 13 * night;
+    this.roomLights.forEach((l, i) => { const r = rooms[i]; if (!r || r.d > 30) { l.intensity = 0; return; } l.position.set(r.cx, f * 3 + 2.6, r.cz); l.intensity = inten; });
+  }
+
+  _roomBanner(pm) {
+    if (!this.started || this.driving || this.paused) return;
+    if (!(insideHouse(pm.x, pm.z) || (Math.abs(pm.x) < 20 && pm.z > -17 && pm.z < 36))) return;
+    const z = zoneAt(pm.x, pm.z, pm.f); if (!z || z === this.lastZone) return;
+    const prev = this.lastZone; this.lastZone = z;
+    if (prev !== null) this.ui.banner('Estás en: ' + ALL_ZONES[z].name);
+  }
+
+  // ---------- guía para llevar objetos ----------
+  _guide(dt, T, pm) {
+    if (!this.guideMarker) {
+      const el = document.createElement('div'); el.className = 'guide-marker'; el.textContent = '⬇';
+      this.guideMarker = new CSS2DObject(el); this.scene.add(this.guideMarker);
+      const geo = new THREE.CircleGeometry(0.1, 10); geo.rotateX(-Math.PI / 2);
+      this.dots = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xFF7A6B, transparent: true, opacity: 0.6, depthWrite: false }), 90);
+      this.dots.frustumCulled = false; this.dots.count = 0; this.scene.add(this.dots); this._dm = new THREE.Object3D(); this._gT = 0;
+    }
+    const hold = this.holding; const r = hold && this.started ? this.tasks.guideFor(hold) : null;
+    this.guideInfo = r; this.guideTarget = r ? { x: r.tg.x, z: r.tg.z, f: r.tg.f } : null;
+    if (!r || this.driving) {
+      this.guideMarker.visible = false; this.dots.count = 0; this.ui.edgeArrow(false);
+      if (hold !== this._lastHold) { this._lastHold = hold; this.ui.setDest(null); }
+      return;
+    }
+    const tg = r.tg, zone = zoneAt(tg.x, tg.z, tg.f), zname = zone ? ALL_ZONES[zone].name : '';
+    const other = tg.f !== pm.f ? (tg.f > pm.f ? 'Sube a la planta alta ⬆️' : 'Baja a la planta baja ⬇️') : '';
+    if (hold !== this._lastHold || this._lastStep !== r.st) {
+      const first = hold !== this._lastHold; this._lastHold = hold; this._lastStep = r.st;
+      this.ui.setDest(zname);
+      if (first) this.ui.guideMsg('Llevas: ' + ITEMS[hold][0] + ' → ' + r.st.label + ' · ' + zname + (other ? ' · ' + other : ''));
+    }
+    this.guideMarker.visible = this.floorVisible(tg.f); this.guideMarker.position.set(tg.x, tg.f * 3 + 2.7 + (tg.ent ? 0.6 : 0), tg.z);
+    const v = new THREE.Vector3(tg.x, tg.f * 3 + 1.5, tg.z).project(this.camera);
+    const behind = v.z > 1; let sx = v.x, sy = v.y; if (behind) { sx = -sx; sy = -sy; }
+    const off = behind || Math.abs(v.x) > 0.9 || Math.abs(v.y) > 0.86 || tg.f !== pm.f;
+    if (off) {
+      let dx = sx, dy = sy; if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) dy = -1;
+      const m = Math.max(Math.abs(dx) / 0.88, Math.abs(dy) / 0.8); dx /= m; dy /= m;
+      this.ui.edgeArrow(true, (dx * 0.5 + 0.5) * innerWidth, (-dy * 0.5 + 0.5) * innerHeight, Math.atan2(-dy, dx));
+    } else this.ui.edgeArrow(false);
+    this._gT -= dt;
+    if (this._gT <= 0) {
+      this._gT = 0.5;
+      let path = findPath({ x: pm.x, z: pm.z, f: pm.f }, { x: tg.x, z: tg.z, f: tg.f });
+      if (!path) path = [{ x: tg.x, z: tg.z, f: tg.f }];
+      const pts = []; let cur = { x: pm.x, z: pm.z, f: pm.f }, acc = 0;
+      for (const w of path) {
+        const L = Math.hypot(w.x - cur.x, w.z - cur.z);
+        for (let d = 0.9 - acc; d < L && pts.length < 88; d += 0.9) {
+          const t = d / L, x = cur.x + (w.x - cur.x) * t, z = cur.z + (w.z - cur.z) * t, f = t < 0.5 ? cur.f : w.f;
+          pts.push([x, inStairs(x, z) ? stairH(z) + 0.1 : f * 3 + 0.08, z]);
+        }
+        acc = (acc + L) % 0.9; cur = w;
+      }
+      const nearT = Math.hypot(tg.x - pm.x, tg.z - pm.z) < 2 && tg.f === pm.f;
+      this.dots.count = nearT ? 0 : pts.length;
+      pts.forEach((p, i) => { this._dm.position.set(p[0], p[1], p[2]); this._dm.updateMatrix(); this.dots.setMatrixAt(i, this._dm.matrix); });
+      this.dots.instanceMatrix.needsUpdate = true;
+    }
+    this.dots.material.opacity = 0.45 + 0.25 * Math.sin(T * 5);
   }
 
   _playerUpdate(dt) {
@@ -588,8 +765,8 @@ class Game {
       const f = new THREE.Vector3(); this.camera.getWorldDirection(f); f.y = 0; f.normalize();
       const r = new THREE.Vector3(-f.z, 0, f.x);
       const dx = f.x * mv.y + r.x * mv.x, dz = f.z * mv.y + r.z * mv.x;
-      p.running = this.input.has('shift');
-      m.drive(dx, dz, dt, p.running ? 1.7 : 1);
+      p.running = this.input.has('shift') || Math.hypot(this.input.joy.x, this.input.joy.y) > 0.93;
+      m.drive(dx, dz, dt, p.running ? 2 : 1);
       this._stepT = (this._stepT || 0) - dt; if (this._stepT <= 0 && m.moving) { this._stepT = p.running ? 0.28 : 0.42; this.audio.step(); }
     } else if (m.busy) {
       m.update(dt, 1);
@@ -610,9 +787,9 @@ class Game {
   }
   _driveCam(dt) {
     const c = this.car, s = Math.sin(c.ry), co = Math.cos(c.ry);
-    const want = new THREE.Vector3(c.x - s * 9.5, 4.8, c.z - co * 9.5);
+    const want = new THREE.Vector3(c.x - s * 9.5, c.y + 4.8, c.z - co * 9.5);
     this.camera.position.lerp(want, 1 - Math.pow(0.002, dt));
-    this.controls.target.set(c.x + s * 3, 1.0, c.z + co * 3);
+    this.controls.target.set(c.x + s * 3, c.y + 1.0, c.z + co * 3);
     this.camera.lookAt(this.controls.target);
   }
 }
@@ -623,3 +800,17 @@ function renderer_loop(g) {
 }
 
 window.game = new Game();
+
+// Modo prueba: ?auto=olmo arranca solo y recorre cámaras/guía (útil para depurar)
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('auto')) {
+    const g = window.game;
+    setTimeout(() => { g.start(q.get('auto') || 'olmo'); console.log('TEST start ok'); }, 500);
+    setTimeout(() => { g.setHolding('pienso'); console.log('TEST hold', JSON.stringify(g.guideTarget)); }, 2500);
+    setTimeout(() => { g.cycleCam(); }, 3500);
+    setTimeout(() => { g.cycleCam(); }, 4500);
+    setTimeout(() => { g.cycleCam(); g.player.mover.place(0, -9, 0); g.enterCar && g.car && (g.car.x = 5.3); g.enterCar(); g.car.v = 8; }, 5500);
+    setTimeout(() => { console.log('TEST car', g.car.x.toFixed(1), g.car.z.toFixed(1), g.car.y.toFixed(1)); }, 8000);
+  }
+}

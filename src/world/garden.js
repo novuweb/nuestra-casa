@@ -24,11 +24,6 @@ export class Garden {
   }
 
   _ground() {
-    const tex = grassTexture(); tex.repeat.set(90, 90);
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
-    g.rotation.x = -Math.PI / 2; g.position.y = -0.02; g.receiveShadow = true;
-    this.ground = g;
-    this.group.add(g);
     // parche del jardín con tono algo distinto
     const t2 = grassTexture(); t2.repeat.set(6, 3);
     const p = new THREE.Mesh(new THREE.PlaneGeometry(32, 28), new THREE.MeshStandardMaterial({ map: t2, roughness: 1, color: 0xf2fff0 }));

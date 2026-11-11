@@ -16,11 +16,12 @@ export class UI {
     const hud = this.hud = document.createElement('div'); hud.className = 'hud';
     hud.innerHTML = `
       <div class="clock panel"><span class="ico">☀️</span><span class="day fred">Día 1</span><span class="time">07:00</span></div>
-      <button class="inv panel" title="Toca para soltar"><span class="ic"></span><span class="nm"></span><span class="drop">(toca para soltar)</span></button>
+      <button class="inv panel" title="Toca para soltar"><span class="ic"></span><span class="nm"></span><span class="dest"></span><span class="drop">Soltar ✋</span></button>
       <div class="topbtns">
         <button class="ibtn" data-b="tasks" title="Tareas">📋<span class="badge">0</span></button>
         <button class="ibtn" data-b="decor" title="Decorar">🖌️</button>
         <button class="ibtn" data-b="floor" title="Cambiar planta">🏠</button>
+        <button class="ibtn" data-b="camera" title="Cámara (V)">📷<small>V</small></button>
         <button class="ibtn" data-b="center" title="Centrar cámara (C)">🎯</button>
         <button class="ibtn" data-b="mute" title="Sonido">🔊</button>
         <button class="ibtn" data-b="settings" title="Ajustes">⚙️</button>
@@ -28,6 +29,7 @@ export class UI {
       <div class="side panel" data-p="tasks"><h3 class="fred">📋 Tareas de hoy</h3><div class="tlist"></div></div>
       <div class="side panel" data-p="settings"><h3 class="fred">⚙️ Ajustes</h3>
         <div class="set-row"><span>Evento especial</span><select id="evsel"></select></div>
+        <div class="set-row"><span>Sensibilidad del ratón</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" style="width:120px"></div>
         <div class="set-row"><span>Calidad gráfica</span><select id="qsel"><option value="auto">Auto</option><option value="low">Ligera</option><option value="high">Alta</option></select></div>
         <div class="set-row"><span>Música y sonidos</span><button class="btn ghost" id="mutebtn">Silenciar</button></div>
         <div class="set-row"><span>Hora del día</span><select id="hsel"><option value="">—</option><option value="7">Mañana</option><option value="13">Mediodía</option><option value="19">Atardecer</option><option value="22">Noche</option></select></div>
@@ -41,7 +43,7 @@ export class UI {
       <button class="switch panel" data-b="switch" title="Cambiar personaje (TAB)"><div class="face" data-k="olmo">${FACES.olmo}</div><div class="face" data-k="agarfa">${FACES.agarfa}</div><span class="tab">TAB</span></button>
       <div class="actionwrap"><button class="actionbtn second" id="act2"></button><button class="actionbtn" id="act1"></button></div>
       <div class="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="30" fill="#fffd" stroke="#0001" stroke-width="7"/><circle id="ringc" cx="37" cy="37" r="30" fill="none" stroke="#FF7A6B" stroke-width="7" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><div class="lbl"></div></div>
-      <div class="toast panel"></div>
+      <div class="toast panel"></div><div class="banner"></div><div class="cross"></div><div class="gedge">➤</div><div class="guidemsg panel"></div>
       <div class="joy"><div class="knob"></div></div>
       <div class="carbtns"><button class="cbtn stop" data-c="brake">Frenar</button><button class="cbtn go" data-c="gas">Acelerar</button></div>
       <div class="ballhud"><button class="btn coral" id="ballx">Salir del juego</button></div>
@@ -52,6 +54,7 @@ export class UI {
     const evsel = this.q('#evsel');
     evsel.innerHTML = EVENT_OPTIONS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     evsel.onchange = () => game.setEvent(evsel.value);
+    this.q('#sens').value = localStorage.getItem('nc_sens') || '1'; this.q('#sens').oninput = (e) => { try { localStorage.setItem('nc_sens', e.target.value); } catch (x) { /* */ } game.sens = +e.target.value; };
     this.q('#qsel').onchange = (e) => game.setQuality(e.target.value);
     this.q('#hsel').onchange = (e) => { if (e.target.value) { game.day.setHour(+e.target.value); e.target.value = ''; } };
     this.q('#mutebtn').onclick = () => { game.toggleMute(); };
@@ -87,11 +90,17 @@ export class UI {
     this.clockEl.querySelector('.ico').textContent = night ? '🌙' : '☀️';
     this.clockEl.querySelector('.day').textContent = `Día ${day}`; this.clockEl.querySelector('.time').textContent = time;
   }
-  setHolding(id) {
+  setHolding(id, dest) {
     const inv = this.q('.inv');
     if (!id) { inv.classList.remove('show'); return; }
     inv.classList.add('show'); inv.querySelector('.ic').textContent = ITEMS[id][1]; inv.querySelector('.nm').textContent = ITEMS[id][0];
+    inv.querySelector('.dest').textContent = dest ? 'Destino: ' + dest : '';
   }
+  setDest(dest) { const d = this.q('.inv .dest'); if (d) d.textContent = dest ? 'Destino: ' + dest : ''; }
+  guideMsg(t) { const m = this.q('.guidemsg'); m.textContent = t; m.classList.add('show'); clearTimeout(this.timers.gm); this.timers.gm = setTimeout(() => m.classList.remove('show'), 3000); }
+  banner(t) { const b = this.q('.banner'); b.textContent = t; b.classList.add('show'); clearTimeout(this.timers.bn); this.timers.bn = setTimeout(() => b.classList.remove('show'), 2600); }
+  crosshair(on) { this.q('.cross').classList.toggle('show', on); }
+  edgeArrow(show, x, y, rot, label) { const e = this.q('.gedge'); e.classList.toggle('show', show); if (show) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'rad)'; } }
   setActions(list) {
     const a1 = this.q('#act1'), a2 = this.q('#act2');
     const fill = (b, a, key) => { if (!a) { b.classList.remove('show'); return; } b.classList.add('show'); b.innerHTML = `${a.icon || ''} ${a.label}${key ? ' <span class="key">E</span>' : ''}`; };

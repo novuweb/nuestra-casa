@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Batch } from '../world/builder.js';
-import { onRoad, PARK } from '../world/town.js';
+import { onRoad, PARK, surfaceY } from '../world/terrain.js';
 
 export class Car {
   constructor() {
@@ -27,7 +27,7 @@ export class Car {
     this._place();
   }
   park() { this.x = PARK.x; this.z = PARK.z; this.ry = PARK.ry; this.v = 0; this._place(); }
-  _place() { this.group.position.set(this.x, 0, this.z); this.group.rotation.y = this.ry; }
+  _place() { this.y = surfaceY(this.x, this.z); this.group.position.set(this.x, this.y, this.z); this.group.rotation.y = this.ry; }
   get nearHome() { return Math.hypot(this.x - PARK.x, this.z - PARK.z) < 14; }
 
   _ok(x, z) {

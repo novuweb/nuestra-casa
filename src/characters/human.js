@@ -39,7 +39,7 @@ export class Human {
     this.pivot.add(this.legL, this.legR, this.armL, this.armR);
     this._body(); this._head(); this._legs(); this._arms();
 
-    this.mover = new Mover(this.obj, this.kid ? 1.9 : 2.0);
+    this.mover = new Mover(this.obj, this.kid ? 1.9 : 3.0);
     this.cur = { lx: 0, rx: 0, ax: 0, bx: 0, az: 0, bz: 0, py: 0.88, pr: 0, hr: 0, pz: 0 };
     this.anim = 'idle'; this.time = Math.random() * 10; this.phase = 0;
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({ color: dot || 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
