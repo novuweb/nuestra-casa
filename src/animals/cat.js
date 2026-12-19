@@ -99,7 +99,7 @@ export class Cat {
       else pool = sp;
       if (ctx.weather === 'snow') pool = pool.filter((s) => s.kind !== 'sun');
     }
-    const s = pick(pool);
+    const s = pick(pool.length ? pool : sp); // con nieve puede no quedar ningún sitio al sol
     this.spot = s;
     if (!this.mover.goTo(s.x, s.z, s.f, () => this._arrive(s))) { this.state = 'idle'; this.timer = 3; return; }
     this.state = 'goto';

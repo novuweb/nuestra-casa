@@ -46,6 +46,8 @@ class Game {
     this._initPeople();
     this._initSystems();
     this._initInput();
+    document.documentElement.classList.toggle('touch', this.input.touch);
+    this.root.classList.add('prestart');
     this.holding = null; this.act = null; this.driving = false; this.paused = true; this.started = false; this.curActions = []; this.vf = 1;
     this.dropped = null; this.itemOrigin = {}; this.mentioned = null; this._shT = 0; this._fpsT = 0; this.showFps = false;
     this.camMode = 2; this.yaw = 0; this.pitch = 0.12; this.locked = false; this.camTrans = null; this._rawPos = null; this.guideTarget = null; this.lastZone = null;
@@ -191,7 +193,7 @@ class Game {
         if (e.pointerType === 'mouse') {
           if (!this.locked) { dom.requestPointerLock && dom.requestPointerLock(); return; }
           if (e.button === 0) { this.doAction(0); return; }
-        } else if (e.clientX > innerWidth * 0.45) { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+        } else if (!look) { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
       }
       down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
       if (this.ball.active) this.ball.pointerDown(e.clientX, e.clientY);
@@ -213,6 +215,10 @@ class Game {
       f: () => this.onButton('floor'), t: () => this.onButton('tasks'), v: () => this.cycleCam(),
     };
     this.input.onKey[' '] = () => this.doAction(0);
+    // el móvil puede cerrar la pestaña sin avisar: guardar al salir y callar el audio
+    const leave = () => { this.save(); this.input.joy.x = this.input.joy.y = 0; this.input.gas = this.input.brake = false; this.audio.ctx?.suspend(); };
+    addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else this.audio.ctx?.resume(); });
   }
   _look(dx, dy, k) {
     this.yaw -= dx * k * this.sens; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dy * k * this.sens));
@@ -446,7 +452,7 @@ class Game {
     const pm = this.partner.mover, d = Math.hypot(pm.x - this.player.mover.x, pm.z - this.player.mover.z);
     this.partnerRides = d < 9 && pm.f === 0;
     if (this.partnerRides) { this.partner.setVisible(false); this.partnerBrain.busy = true; }
-    this.ui.showCar(this.input.touch); this.ui.progress(null); this.audio.honk(); this.toast('¡A conducir! WASD o flechas · móvil: joystick + botones 🚗');
+    this.ui.showCar(this.input.touch); this.ui.progress(null); this.audio.honk(); this.toast(this.input.touch ? '¡A conducir! Joystick para girar y botones para acelerar 🚗' : '¡A conducir! WASD o flechas 🚗');
     this.ui.hud.querySelector('.joy').classList.toggle('show', this.input.touch);
   }
   exitCar() {
@@ -566,7 +572,7 @@ class Game {
   start(kind) {
     if (kind && kind !== this.player.kind) { const t = this.player; this.player = this.partner; this.partner = t; }
     try { localStorage.setItem('nuestra_casa_char', this.player.kind); } catch (e) { /* */ }
-    this.audio.init(); this.started = true; this.controls.autoRotate = false;
+    this.audio.init(); this.started = true; this.controls.autoRotate = false; this.root.classList.remove('prestart');
     this.cats.forEach((c) => { if (c.pinned) c.unpin(); });
     this.kids.boy.release(); this.kids.girl.release(); this.dog.locked = false; this.dog.mover.place(-3, 12, 0);
     this.humans.olmo.mover.stop(); this.humans.agarfa.mover.stop();
@@ -577,6 +583,7 @@ class Game {
     this.paused = true;
     this.day.setHour(CONFIG.startHour);
     this.toast(`Buenos días, ${this.player.name} ☀️`);
+    if (this.input.touch && innerHeight > innerWidth) setTimeout(() => this.toast('En horizontal se ve más grande 📱'), 6000);
     this.save();
   }
 

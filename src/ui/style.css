@@ -100,7 +100,6 @@ select { font: 600 14px 'Nunito'; padding: 8px; border-radius: 10px; border: 2px
 .sleep-screen h2 { font-size: 40px; margin: 0 0 12px; }
 .sleep-screen ul { text-align: left; max-width: 520px; padding-left: 20px; line-height: 1.55; font-weight: 700; }
 .sleep-screen .moon { font-size: 60px; }
-.rotate { position: fixed; left: 50%; bottom: calc(110px + var(--safe-b)); transform: translateX(-50%); background: #000a; color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 800; z-index: 45; display: none; white-space: nowrap; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 
 /* Minijuegos */
@@ -180,3 +179,59 @@ select { font: 600 14px 'Nunito'; padding: 8px; border-radius: 10px; border: 2px
 .prog { width: 38px; height: 38px; border-radius: 50%; background: conic-gradient(var(--green) calc(var(--p) * 1%), #0001 0); display: grid; place-items: center; }
 .prog span { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: grid; place-items: center; font: 700 11px 'Nunito'; }
 .rst { border: none; background: #0001; border-radius: 10px; width: 30px; height: 30px; cursor: pointer; font-size: 15px; }
+
+/* v4 · móvil */
+.prestart .hud, .prestart .minimap-wrap { display: none; }
+.help-touch { display: none; font-size: 12px; opacity: .6; margin: 8px 0 0; }
+.touch .help-touch { display: block; }
+.touch .help-keys, .touch .switch .tab, .touch .ibtn small { display: none; }
+.touch input[type=checkbox] { width: 24px; height: 24px; }
+.touch .rst { width: 40px; height: 40px; }
+.driving .switch { display: none; }
+.decor.show ~ .switch, .decor.show ~ .joy { display: none; }
+
+/* móvil en horizontal */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .minimap-wrap, .minimap-wrap canvas.mm { width: 90px; }
+  .minimap-wrap canvas.mm { height: 90px; }
+  .mm-label { display: none; }
+  .topbtns { display: flex; flex-direction: row; gap: 6px; top: calc(8px + var(--safe-t)); right: calc(112px + var(--safe-r)); }
+  .ibtn { width: 40px; height: 40px; font-size: 19px; border-radius: 12px; }
+  .stepbanner { top: calc(58px + var(--safe-t)); max-width: 46vw; font-size: 15px; padding: 5px 16px; }
+  .toast { top: calc(96px + var(--safe-t)); max-width: 56vw; font-size: 14px; padding: 7px 14px; }
+  .guidemsg { top: calc(96px + var(--safe-t)); }
+  .ballhud { top: calc(100px + var(--safe-t)); }
+  .side { top: calc(54px + var(--safe-t)); right: calc(10px + var(--safe-r)); width: min(360px, 60vw); max-height: calc(100% - 62px - var(--safe-t) - var(--safe-b)); }
+  .joy { width: 112px; height: 112px; left: calc(16px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); }
+  .switch { bottom: calc(10px + var(--safe-b)); padding: 6px 10px; }
+  .switch .face { width: 40px; height: 40px; }
+  .decor { max-height: calc(100% - 16px); overflow: auto; bottom: 8px; }
+  .select-screen { padding: 8px; }
+  .select-screen h2 { font-size: 28px; margin: 0 0 8px; }
+  .select-screen p { display: none; }
+  .pcard canvas { width: auto; height: 58vh; }
+  .title-screen { padding-bottom: calc(5vh + var(--safe-b)); }
+  .title-screen h1 { font-size: 48px; }
+  .mg-card { max-height: 98vh; overflow: auto; width: min(360px, 94vw); padding: 10px; }
+  .lego-grid { max-width: 48vh; margin: 0 auto; }
+  .mg-card p { display: none; } .lego-palette { margin-top: 6px; } .mg-row { margin-top: 4px; }
+}
+
+/* móvil en vertical */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .minimap-wrap, .minimap-wrap canvas.mm { width: 96px; }
+  .minimap-wrap canvas.mm { height: 96px; }
+  .mm-label { display: none; }
+  .topbtns { display: flex; flex-direction: column; gap: 5px; top: calc(116px + var(--safe-t)); right: calc(10px + var(--safe-r)); }
+  .ibtn { width: 42px; height: 42px; }
+  .stepbanner { top: calc(60px + var(--safe-t)); left: calc(10px + var(--safe-l)); transform: none; max-width: calc(100vw - 130px); font-size: 14px; padding: 6px 12px; white-space: normal; border-radius: 16px; }
+  .inv { top: calc(112px + var(--safe-t)); max-width: 190px; }
+  .toast { top: calc(170px + var(--safe-t)); width: calc(100vw - 130px); left: calc(50% - 26px); font-size: 14px; }
+  .side { top: calc(60px + var(--safe-t)); left: 10px; right: 62px; width: auto; max-height: 68%; }
+  .joy { width: 116px; height: 116px; left: calc(14px + var(--safe-l)); bottom: calc(16px + var(--safe-b)); }
+  .switch { right: calc(10px + var(--safe-r)); bottom: calc(20px + var(--safe-b)); }
+  .actionwrap { bottom: calc(146px + var(--safe-b)); width: max-content; max-width: 92vw; }
+  .dirarrow { bottom: calc(262px + var(--safe-b)); }
+  .carbtns { right: calc(10px + var(--safe-r)); gap: 10px; }
+  .cbtn { width: 72px; height: 72px; font-size: 13px; }
+}

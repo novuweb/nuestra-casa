@@ -29,14 +29,15 @@ export class UI {
       <div class="side panel" data-p="tasks"><h3 class="fred">📋 Tareas de hoy</h3><div class="tlist"></div></div>
       <div class="side panel" data-p="settings"><h3 class="fred">⚙️ Ajustes</h3>
         <div class="set-row"><span>Evento especial</span><select id="evsel"></select></div>
-        <div class="set-row"><span>Sensibilidad del ratón</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" style="width:120px"></div>
+        <div class="set-row"><span>Sensibilidad al mirar</span><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" style="width:120px"></div>
         <div class="set-row"><span>Mostrar FPS</span><input type="checkbox" id="fpsck"></div>
         <div class="set-row"><span>Música de fondo</span><input type="checkbox" id="musck"></div>
         <div class="set-row"><span>Calidad gráfica</span><select id="qsel"><option value="auto">Auto</option><option value="low">Ligera</option><option value="high">Alta</option></select></div>
         <div class="set-row"><span>Música y sonidos</span><button class="btn ghost" id="mutebtn">Silenciar</button></div>
         <div class="set-row"><span>Hora del día</span><select id="hsel"><option value="">—</option><option value="7">Mañana</option><option value="13">Mediodía</option><option value="19">Atardecer</option><option value="22">Noche</option></select></div>
         <div class="set-row"><span>Partida</span><button class="btn ghost" id="resetbtn">Empezar de cero</button></div>
-        <p style="font-size:12px;opacity:.6;margin:8px 0 0">Mover: WASD / flechas o toca el suelo · E: acción · TAB: cambiar de personaje · Rueda: zoom · Arrastra: girar cámara</p>
+        <p class="help-touch">Mover: joystick o toca el suelo · Girar la cámara: arrastra con el dedo · Zoom: pellizca · Cambiar de personaje: botón de las caras</p>
+        <p class="help-keys" style="font-size:12px;opacity:.6;margin:8px 0 0">Mover: WASD / flechas o toca el suelo · E: acción · TAB: cambiar de personaje · Rueda: zoom · Arrastra: girar cámara</p>
       </div>
       <div class="decor panel"><h3 class="fred">🖌️ Decorar <small id="dname">Toca una habitación</small></h3>
         <div id="dbody" style="display:none"><label>Paredes</label><div class="swatches" id="wsw"></div><label>Moqueta</label><div class="swatches" id="csw"></div></div>
@@ -72,10 +73,6 @@ export class UI {
     // paletas
     const mk = (id, fn) => { const c = this.q(id); CONFIG.palette.forEach((col) => { const s = document.createElement('div'); s.className = 'sw'; s.style.background = hex(col); s.onclick = () => fn(col); c.appendChild(s); }); };
     mk('#wsw', (c) => game.paintRoom('wall', c)); mk('#csw', (c) => game.paintRoom('carpet', c));
-    // aviso girar
-    this.rotate = document.createElement('div'); this.rotate.className = 'rotate'; this.rotate.textContent = '📱 Gira el móvil para verlo mejor'; root.appendChild(this.rotate);
-    const chk = () => { this.rotate.style.display = (matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth) ? 'block' : 'none'; };
-    chk(); addEventListener('resize', chk);
     // confetti
     this.cv = document.createElement('canvas'); this.cv.className = 'confetti'; root.appendChild(this.cv); this.parts = [];
     this.setActive('olmo');
@@ -132,7 +129,7 @@ export class UI {
     for (const t of ordered) {
       const n = t.steps.length, i = Math.min(t.i, n), pct = t.done ? 100 : Math.round((i / n) * 100);
       const d = document.createElement('div'); d.className = 'trow' + (t.done ? ' done' : '') + (t === act ? ' act' : '');
-      d.innerHTML = '<div class="ti">' + t.def.icon + '</div><div class="tn2">' + t.title.split(' ').slice(0, 4).join(' ') + '</div><div class="prog" style="--p:' + pct + '"><span>' + (t.done ? '✓' : i + '/' + n) + '</span></div><button class="rst" title="Reiniciar tarea">↺</button>';
+      d.innerHTML = '<div class="ti">' + t.def.icon + '</div><div class="tn2">' + t.title + '</div><div class="prog" style="--p:' + pct + '"><span>' + (t.done ? '✓' : i + '/' + n) + '</span></div><button class="rst" title="Reiniciar tarea">↺</button>';
       d.onclick = (e) => { if (e.target.closest('.rst')) { this.g.tasks.resetTask(t); } else { this.g.tasks.setActive(t); this.g.audio.click(); } this.renderTasks(this.g.tasks.list); };
       el.appendChild(d);
     }
@@ -144,7 +141,7 @@ export class UI {
     this.q('#dbody').style.display = roomId ? 'block' : 'none';
   }
   showJoy(on) { this.q('.joy').classList.toggle('show', on); }
-  showCar(on) { this.q('.carbtns').classList.toggle('show', on); }
+  showCar(on) { this.q('.carbtns').classList.toggle('show', on); this.hud.classList.toggle('driving', on); }
   showBallHud(on, cb) { this.q('.ballhud').classList.toggle('show', on); this._ballCb = cb; }
   setFloorBtn(label) { this.q('[data-b=floor]').innerHTML = label; }
 
@@ -153,7 +150,10 @@ export class UI {
     const s = document.createElement('div'); s.className = 'screen title-screen';
     s.innerHTML = `<h1 class="fred">Nuestra Casa</h1><p>Olmo, Agarfa, diez gatos y un perro llamado Fingis 🐾</p><button class="btn coral big">Entrar en casa</button>`;
     this.root.appendChild(s);
-    s.querySelector('button').onclick = () => { s.style.transition = 'opacity .6s'; s.style.opacity = 0; setTimeout(() => s.remove(), 600); onStart(); };
+    s.querySelector('button').onclick = () => {
+      // pantalla completa en Android (en iPhone se consigue añadiendo a la pantalla de inicio)
+      if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+      s.style.transition = 'opacity .6s'; s.style.opacity = 0; setTimeout(() => s.remove(), 600); onStart(); };
   }
   showSleep(lines, day, mid, end) {
     const s = document.createElement('div'); s.className = 'screen sleep-screen';
