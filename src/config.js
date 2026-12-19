@@ -70,3 +70,9 @@ export const CONFIG = {
 CONFIG.townName = 'Borgo Fiorito';
 CONFIG.eyeHeights = { olmo: 1.78, agarfa: 1.40 };
 CONFIG.walkSpeed = 3.0;   // m/s (correr = x2)
+
+// Personas, animales y muebles se dibujan más pequeños que la casa: así las
+// habitaciones se sienten amplias y el techo queda alto. 1 = tamaño original.
+CONFIG.size = 0.7;
+for (const k in CONFIG.heights) CONFIG.heights[k] *= CONFIG.size;
+for (const k in CONFIG.eyeHeights) CONFIG.eyeHeights[k] *= CONFIG.size;

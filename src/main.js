@@ -144,12 +144,12 @@ class Game {
     this.kids = { boy: new Kid('boy', this.humans.boy, this), girl: new Kid('girl', this.humans.girl, this) };
     const homeSpots = this.house.catSpots.filter((s) => s.f === 0 && s.z > 0.5 && s.z < 5.5 && s.x > -0.8 && s.x < 2.8);
     this.cats = CONFIG.cats.map((c, i) => {
-      const cat = new Cat(c.name, c.type, i + 3, this.house); this.scene.add(cat.obj);
+      const cat = new Cat(c.name, c.type, i + 3, this.house); cat.obj.scale.setScalar(CONFIG.size); this.scene.add(cat.obj);
       const s = i < 6 ? pick(homeSpots) : pick(this.house.catSpots.filter((q) => q.f === 0 && q.z < 0 || q.kind === 'sleep' && q.f === 0));
       cat.mover.place(s.x + rand(-0.3, 0.3), s.z + rand(-0.3, 0.3), s.f, 0);
       return cat;
     });
-    this.dog = new Dog(N.dog, this.garden); this.scene.add(this.dog.obj);
+    this.dog = new Dog(N.dog, this.garden); this.dog.obj.scale.setScalar(CONFIG.size); this.scene.add(this.dog.obj);
     this.partnerBrain = new Partner(this);
     { // sombras "blob" para móvil + brazos de primera persona
       this.blobs = []; const bg = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), bm = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
@@ -175,7 +175,7 @@ class Game {
       const kc = { boy: 'rgba(74,144,217,0.92)', girl: 'rgba(242,141,178,0.92)' };
       for (const id of ['boy', 'girl']) { const k = this.kids[id]; this.labels.add(H[id].label, () => ({ show: k.mode !== 'away' && !k.hidden, color: kc[id], arrow: this.started && k.mover.f !== this.player.mover.f ? (k.mover.f > this.player.mover.f ? '↑' : '↓') : '' })); }
       for (const key of ['olmo', 'agarfa']) this.labels.add(H[key].label, (d, y, ph) => ({ show: !ph && (!this.started || (H[key] !== this.player && !(this.driving && this.partnerRides))), small: this.started }));
-      for (const c of this.cats) this.labels.add(c.label, (d, y, ph) => ({ show: !ph && !c.hidden && (!this.started ? !!c.pinned : (d < 4 || this.mentioned === c)), zzz: c.anim === 'sleep' && d < 6 }));
+      for (const c of this.cats) this.labels.add(c.label, (d, y, ph) => ({ show: !ph && !c.hidden && (!this.started ? !!c.pinned : d < 2.5), zzz: c.anim === 'sleep' && d < 3 }));
       this.labels.add(this.dog.label, (d, y, ph) => ({ show: !ph && (!this.started || d < 4 || this.mentioned === this.dog) }));
     }
   }
@@ -307,7 +307,7 @@ class Game {
     this.audio.pop(); this.save();
   }
   restoreColors() { this.house.resetColors(); this.save(); this.toast('Colores originales restaurados'); }
-  setEvent(sel) { this.eventSel = sel; this.events.apply(parseEvent(sel)); this.tasks.generate(this.events.eventName); this.refreshPanel(); this.save(); this.toast('Evento cambiado: se ha renovado la lista de tareas'); }
+  setEvent(sel) { this.eventSel = sel; this.events.apply(parseEvent(sel)); this.tasks.generate(this.events.eventName); this.refreshPanel(); this.save(); this.toast('Evento cambiado 🎉'); }
   refreshPanel() { this.ui.renderTasks(this.tasks.list); }
   toast(m) { this.ui.toast(m); }
   confetti() { this.ui.confetti(); }
@@ -376,7 +376,7 @@ class Game {
     // cama / sofá / coche
     const sp = this.house.spots;
     if (pm.f === 1 && Math.hypot(sp['dorm.cama'].x - pm.x, sp['dorm.cama'].z - pm.z) < 1.9) out.push({ label: 'Dormir', icon: '🌙', run: () => this.sleepNow() });
-    if (pm.f === 0 && Math.hypot(sp['salon.sofa'].x - pm.x, sp['salon.sofa'].z - pm.z) < 1.4 && this.player.anim !== 'sit') out.push({ label: 'Sentarse en el sofá', icon: '🛋️', run: () => { sitAt(this.player, -4.3, -3.2, 0, 0.55, -Math.PI / 2); this._sitX = pm.x; } });
+    if (pm.f === 0 && Math.hypot(sp['salon.sofa'].x - pm.x, sp['salon.sofa'].z - pm.z) < 1.4 && this.player.anim !== 'sit') out.push({ label: 'Sentarse en el sofá', icon: '🛋️', run: () => { sitAt(this.player, sp['salon.sofaSit'].x, sp['salon.sofaSit'].z, 0, 0.55, -Math.PI / 2); this._sitX = pm.x; } });
     if (pm.f === 0 && Math.hypot(this.car.x - pm.x, this.car.z - pm.z) < 3.8) out.push({ label: 'Subir al coche', icon: '🚗', run: () => this.enterCar() });
     return out.slice(0, 2);
   }
@@ -552,8 +552,6 @@ class Game {
     if (s.lego?.length) this.lego.setBuilds(s.lego);
     if (s.char === 'agarfa') { this.player = this.humans.agarfa; this.partner = this.humans.olmo; }
     if (s.quality) { this.quality = s.quality; }
-    try { this.tasks.restore(s.tasks || [], s.completed || []); } catch (e) { this.tasks.generate(this.events.eventName); }
-    if (!this.tasks.list.length) this.tasks.generate(this.events.eventName);
   }
   resetAll() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ } location.reload(); }
 
@@ -600,7 +598,7 @@ class Game {
         this.humans.olmo.mover.place(sp.x, sp.z - 0.5, 1, 0); this.humans.agarfa.mover.place(sp.x, sp.z + 0.5, 1, 0);
         this.humans.olmo.anim = 'idle'; this.humans.agarfa.anim = 'idle'; this.paused = false; this.partnerBrain.busy = false; this.partnerBrain.timer = 3;
         this.humans.olmo.mover.heading = 0; this.humans.agarfa.mover.heading = 0;
-        this.toast('📋 Tienes tareas nuevas hoy. ¡Con calma, sin prisa!');
+        this.toast('Buenos días ☀️');
         this.centerCam();
       }
     }
@@ -622,7 +620,7 @@ class Game {
       const near = (m) => Math.abs(m.x - _px) < 25 && Math.abs(m.z - _pz) < 25 && (m.f === pm.f || !_in);
       const tick = (e, fn) => { if (near(e.mover)) { e._a = 0; fn(dt, false); } else { e._a = (e._a || 0) + dt; if (e._a >= 0.5) { fn(e._a, true); e._a = 0; } } };
       for (const k of [this.kids.boy, this.kids.girl]) tick(k, (d) => k.update(d));
-      const ctx = { hour: this.day.hour, weather: this.events.eventName === 'christmas' ? 'snow' : 'clear', onMeow: (c) => { if (Math.abs(c.mover.x - pm.x) < 14 && Math.abs(c.mover.z - pm.z) < 14) this.audio.meow(0.45); } };
+      const ctx = { hour: this.day.hour, weather: 'clear', onMeow: (c) => { if (Math.abs(c.mover.x - pm.x) < 14 && Math.abs(c.mover.z - pm.z) < 14) this.audio.meow(0.45); } };
       const feeding = this.holding === 'premios' || this.holding === 'pienso';
       for (const c of this.cats) {
         c.follow = (feeding && !c.pinned && !this.driving && c.mover.f === pm.f && Math.hypot(c.mover.x - pm.x, c.mover.z - pm.z) < 8) ? player : null;
@@ -712,7 +710,7 @@ class Game {
       if (this.camMode === 0) { wantPos.set(pm.x, eye, pm.z); wantTgt.copy(wantPos).add(dir); fov = 72; }
       else {
         const head = new THREE.Vector3(pm.x, eye, pm.z), right = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-        const want = head.clone().addScaledVector(dir, -2.5).addScaledVector(right, 0.5); want.y += 0.35;
+        const want = head.clone().addScaledVector(dir, -2).addScaledVector(right, 0.35); want.y += 0.45;
         wantPos.copy(this._collide(head, want, pm)); wantTgt.copy(head).addScaledVector(dir, 6);
       }
     }

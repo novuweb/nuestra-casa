@@ -110,12 +110,6 @@ export class Garden {
       b.box([bd.x, 0.06, bd.z], [3.2, 0.12, 1.2], 0x6b4a2b);
       for (let i = 0; i < 12; i++) { const fx = bd.x - 1.4 + i * 0.25, fz = bd.z + Math.sin(i * 2.1) * 0.35; b.cyl([fx, 0.25, fz], 0.015, 0.015, 0.3, 0x2f7d32, 4); b.sph([fx, 0.45, fz], 0.1, fc[(i + Math.floor(bd.x)) % fc.length], [1, 0.8, 1], 6); }
     }
-    // flores sueltas por el césped
-    for (let i = 0; i < 30; i++) {
-      const x = rand(-14.5, 14.5), z = rand(8, 33);
-      if (Math.hypot(x - 4, z - 13) < 2.2) continue;
-      b.cyl([x, 0.1, z], 0.01, 0.01, 0.2, 0x2f7d32, 3); b.sph([x, 0.22, z], 0.06, fc[i % fc.length], [1, 0.7, 1], 5);
-    }
     this.plants = b.build();
     this.group.add(this.plants);
     // nieve sobre árboles (Navidad)

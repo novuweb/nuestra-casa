@@ -228,6 +228,11 @@ export class TaskSystem {
 
   // ===== generación diaria =====
   generate(evType) {
+    // sin tareas: solo vivir en casa
+    this.list = []; this.completed = [];
+  }
+
+  _generateOld(evType) {
     this._cleanup();
     const fixed = this.bank.filter((d) => d.daily);
     const evs = this.bank.filter((d) => d.ev && d.ev === evType);

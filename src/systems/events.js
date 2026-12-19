@@ -94,7 +94,7 @@ export class Events {
     const fb = new Batch(); for (let i = 0; i < 18; i++) fb.box([-7.5 + i * 0.22, 2.82 - Math.sin((i / 17) * Math.PI) * -0.0 - 0.08 * Math.sin((i / 17) * Math.PI), -0.15], [0.14, 0.18, 0.02], cols[i % 6], [0, 0, 0.1]);
     g.add(fb.build({ cast: false }));
     // tarta en la mesa de la cocina
-    const cake = new THREE.Group(); cake.position.set(-2.9, 0.75, 4.4);
+    const cake = new THREE.Group(); cake.position.set(-2.9, 0.75 * CONFIG.size, 4.4); cake.scale.setScalar(CONFIG.size);
     const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.14, 16), new LMat({ color: 0xF7C6D9 })); l1.position.y = 0.07;
     const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 16), new LMat({ color: 0xFFF1D0 })); l2.position.y = 0.2;
     cake.add(l1, l2);
@@ -113,7 +113,7 @@ export class Events {
 
   _christmas() {
     const g = this.g.christmas;
-    const tree = new THREE.Group(); tree.position.set(-3.3, 0, -4.9);
+    const tree = new THREE.Group(); tree.position.set(-3.3, 0, -4.9); tree.scale.setScalar(CONFIG.size);
     const gm = new LMat({ color: 0x1f7a3a, roughness: 0.9 });
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.4, 8), new LMat({ color: 0x6b4a2b })); trunk.position.y = 0.2; tree.add(trunk);
     for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.85 - i * 0.18, 0.9, 12), gm); c.position.y = 0.8 + i * 0.58; c.castShadow = false; tree.add(c); }
@@ -125,7 +125,7 @@ export class Events {
     // regalos
     const gb = new Batch(); const gc = [0xD01012, 0x5AA9E6, 0xF5CD2F, 0x6BCB77];
     for (let i = 0; i < 6; i++) { const x = -3.3 + Math.cos(i * 1.2) * 1.1, z = -4.9 + Math.sin(i * 1.2) * 1.0, s = 0.3 + (i % 3) * 0.1; gb.box([x, s / 2, z], [s, s, s], gc[i % 4], [0, i, 0]); gb.box([x, s / 2, z], [s + 0.02, s + 0.02, 0.05], 0xffffff, [0, i, 0]); gb.box([x, s / 2, z], [0.05, s + 0.02, s + 0.02], 0xffffff, [0, i, 0]); }
-    g.add(gb.build());
+    gb.shrink(CONFIG.size); g.add(gb.build());
     // luces en la fachada (tira de bombillas)
     const lights = new THREE.Group(); const lc = [0xFF4D4D, 0xFFD84A, 0x5AA9E6, 0x6BCB77];
     for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({ color: lc[i % 4] })); const t = i / 39; m.position.set(-8.4 + t * 16.8, 6.1 - Math.sin(t * Math.PI * 6) * 0.08, -7.4); lights.add(m); }
@@ -204,8 +204,7 @@ export class Events {
       addHat(this.w.dog.hatAnchor, 'party', 1.1);
     } else if (ev.type === 'christmas') {
       this.g.christmas.visible = true;
-      this.w.garden.snow.visible = true; this.w.town.snow.visible = true; this.w.garden.treeSnow.visible = true; this.roofSnow.visible = true;
-      this.snowfall.visible = true; this.w.house.xmasLights.visible = false;
+      this.w.house.xmasLights.visible = false; // sin nieve: el césped se ve verde
       people.forEach((p) => addHat(p.headTop, 'santa', p.kid ? 0.95 : 1));
       addHat(this.w.dog.hatAnchor, 'santa', 1.2);
       this.w.cats.forEach((c, i) => { if (i % 2 === 0) addHat(c.hatAnchor, 'santa', 0.65); });

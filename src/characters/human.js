@@ -3,6 +3,7 @@ import { LMat } from '../world/builder.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Mover } from './mover.js';
 import { makeLabel } from '../ui/labels.js';
+import { CONFIG } from '../config.js';
 
 const matCache = {};
 const M = (c, r = 0.8) => matCache[c + ':' + r] || (matCache[c + ':' + r] = new LMat({ color: c, roughness: r }));
@@ -40,11 +41,11 @@ export class Human {
     this.pivot.add(this.legL, this.legR, this.armL, this.armR);
     this._body(); this._head(); this._legs(); this._arms();
 
-    this.mover = new Mover(this.obj, this.kid ? 1.9 : 3.0);
+    this.mover = new Mover(this.obj, this.kid ? 1.6 : 2.5);
     this.cur = { lx: 0, rx: 0, ax: 0, bx: 0, az: 0, bz: 0, py: 0.88, pr: 0, hr: 0, pz: 0 };
     this.anim = 'idle'; this.time = Math.random() * 10; this.phase = 0;
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({ color: dot || 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
-    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.04; this.ring.visible = false; this.obj.add(this.ring);
+    this.ring.scale.setScalar(CONFIG.size); this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.04; this.ring.visible = false; this.obj.add(this.ring);
 
     this.label = makeLabel(name, dot ? '#' + new THREE.Color(dot).getHexString() : null);
     this.label.position.set(0, height + 0.45, 0);

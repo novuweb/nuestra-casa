@@ -53,6 +53,29 @@ export class Batch {
   }
   torus(pos, r, tube, color, rot, seg = 16) { return this._add(new THREE.TorusGeometry(r, tube, 8, seg), pos, color, rot); }
 
+  // Encoge cada mueble (grupo de piezas que se tocan) sin separarlo de su pared.
+  // Devuelve una función que traslada un punto del mueble original al encogido.
+  shrink(k, rooms = []) {
+    const boxes = this.parts.map((g) => { g.computeBoundingBox(); return g.boundingBox; });
+    const root = boxes.map((_, i) => i);
+    const find = (i) => (root[i] === i ? i : (root[i] = find(root[i])));
+    const touch = (a, b) => a.min.x <= b.max.x + 0.05 && b.min.x <= a.max.x + 0.05 && a.min.z <= b.max.z + 0.05 && b.min.z <= a.max.z + 0.05;
+    for (let i = 0; i < boxes.length; i++) for (let j = 0; j < i; j++) if (touch(boxes[i], boxes[j])) root[find(i)] = find(j);
+    const groups = new Map();
+    boxes.forEach((bx, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, bx.clone()); else groups.get(r).union(bx); });
+    const anchor = (min, max, lo, hi) => (min - lo < 0.45 ? min : hi - max < 0.45 ? max : (min + max) / 2);
+    for (const [r, bx] of groups) {
+      const cx = (bx.min.x + bx.max.x) / 2, cz = (bx.min.z + bx.max.z) / 2;
+      const R = rooms.find((q) => cx >= q.x0 && cx <= q.x1 && cz >= q.z0 && cz <= q.z1);
+      groups.set(r, { bx, x: R ? anchor(bx.min.x, bx.max.x, R.x0, R.x1) : cx, z: R ? anchor(bx.min.z, bx.max.z, R.z0, R.z1) : cz });
+    }
+    this.parts.forEach((g, i) => { const a = groups.get(find(i)); g.translate(-a.x, 0, -a.z); g.scale(k, k, k); g.translate(a.x, 0, a.z); });
+    return (x, z) => {
+      for (const { bx, x: ax, z: az } of groups.values()) if (x >= bx.min.x - 0.1 && x <= bx.max.x + 0.1 && z >= bx.min.z - 0.1 && z <= bx.max.z + 0.1) return [ax + (x - ax) * k, az + (z - az) * k];
+      return [x, z];
+    };
+  }
+
   build({ cast = false, receive = true, material = vcMat } = {}) {
     if (!this.parts.length) return new THREE.Group();
     // ExtrudeGeometry no tiene el mismo formato que los demás: convertir a indexada común

@@ -1,8 +1,9 @@
 import { pick, rand } from '../world/builder.js';
+import { CONFIG } from '../config.js';
 
 export function sitAt(h, x, z, f, seatH, headingTo) {
   const m = h.mover;
-  m.stop(); m.place(x, z, f, seatH - 0.44 * h.s);
+  m.stop(); m.place(x, z, f, seatH * CONFIG.size - 0.44 * h.s);
   if (headingTo !== undefined) { m.heading = headingTo; m._apply(); }
   h.anim = 'sit';
 }

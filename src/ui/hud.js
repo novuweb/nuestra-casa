@@ -18,7 +18,6 @@ export class UI {
       <div class="clock panel"><span class="ico">☀️</span><span class="day fred">Día 1</span><span class="time">07:00</span></div>
       <button class="inv panel" title="Toca para soltar"><span class="ic"></span><span class="nm"></span><span class="dest"></span></button>
       <div class="topbtns">
-        <button class="ibtn" data-b="tasks" title="Tareas">📋<span class="badge">0</span></button>
         <button class="ibtn" data-b="decor" title="Decorar">🖌️</button>
         <button class="ibtn" data-b="floor" title="Cambiar planta">🏠</button>
         <button class="ibtn" data-b="camera" title="Cámara (V)">📷<small>V</small></button>
@@ -63,7 +62,7 @@ export class UI {
     this.q('#qsel').onchange = (e) => game.setQuality(e.target.value);
     this.q('#hsel').onchange = (e) => { if (e.target.value) { game.day.setHour(+e.target.value); e.target.value = ''; } };
     this.q('#mutebtn').onclick = () => { game.toggleMute(); };
-    this.q('#resetbtn').onclick = () => { if (confirm('¿Empezar la partida de cero? Se borrarán tareas, colores y Lego.')) game.resetAll(); };
+    this.q('#resetbtn').onclick = () => { if (confirm('¿Empezar la partida de cero? Se borrarán los colores y el Lego.')) game.resetAll(); };
     hud.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { game.audio.init(); game.audio.click(); game.onButton(b.dataset.b); }));
     this.q('#act1').addEventListener('click', () => game.doAction(0));
     this.q('#act2').addEventListener('click', () => game.doAction(1));
@@ -115,10 +114,9 @@ export class UI {
     r.classList.add('show'); this.q('#ringc').style.strokeDashoffset = String(188.5 * (1 - frac)); r.querySelector('.lbl').textContent = icon || '';
   }
   placeRing(x, y) { const r = this.q('.ring'); r.style.left = x + 'px'; r.style.top = y + 'px'; }
-  badge(n) { this.q('[data-b=tasks] .badge').textContent = n; this.q('[data-b=tasks] .badge').style.display = n ? 'grid' : 'none'; }
+  badge() {}
   togglePanel(name, on) {
     this.hud.querySelectorAll('.side').forEach((p) => p.classList.toggle('show', p.dataset.p === name && (on ?? !p.classList.contains('show'))));
-    this.q('[data-b=tasks]').classList.toggle('on', this.q('[data-p=tasks]').classList.contains('show'));
     this.q('[data-b=settings]').classList.toggle('on', this.q('[data-p=settings]').classList.contains('show'));
   }
   renderTasks(tasks) {

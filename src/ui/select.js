@@ -16,7 +16,7 @@ export function showSelect(root, last, onPick) {
     const cv = el.querySelector('canvas');
     const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(300, 360, false);
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0xbba58f, 1.5)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(2, 4, 3); sc.add(dl);
-    const h = new Human(kind, CONFIG.names[kind], CONFIG.heights[kind], CONFIG.colors[kind], kind === 'olmo' ? 0x5AA9E6 : 0xF28DB2);
+    const h = new Human(kind, CONFIG.names[kind], CONFIG.heights[kind] / CONFIG.size, CONFIG.colors[kind], kind === 'olmo' ? 0x5AA9E6 : 0xF28DB2);
     h.label.visible = false; h.ring.visible = false; sc.add(h.obj);
     // misma escala para que se note la diferencia de altura
     const cam = new THREE.PerspectiveCamera(30, 300 / 360, 0.1, 50); cam.position.set(0, 1.05, 5.8); cam.lookAt(0, 0.95, 0);

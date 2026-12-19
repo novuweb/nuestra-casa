@@ -283,9 +283,7 @@ export class House {
     b.box([-5.3, 0.28, -4.95], [2.4, 0.5, 1.0], sofaC); b.box([-5.3, 0.7, -5.55], [2.4, 1.0, 0.3], sofaC);
     b.box([-4.3, 0.1, -3.2], [1.1, 0.1, 2.9], 0x6d7179);
     b.box([-3.75, 0.55, -3.2], [0.4, 0.8, 0.14], 0x7c818a); // reposabrazos decoración
-    b.box([-3.95, 0.9, -2.6], [0.3, 0.3, 0.3], cush[0], [0, 0.3, 0.2]); b.box([-3.95, 0.9, -3.4], [0.3, 0.3, 0.3], cush[1], [0, -0.3, 0.1]); b.box([-3.95, 0.9, -4.1], [0.3, 0.3, 0.3], cush[2]);
     b.cyl([-6.1, 0.03, -3.0], 1.6, 1.6, 0.04, 0xC98B7B, 24);
-    b.cyl([-6.1, 0.05, -3.0], 1.2, 1.2, 0.04, 0xE5B8A8, 24);
     b.box([-6.1, 0.22, -3.0], [1.1, 0.06, 0.7], 0x8b6b4a); b.box([-6.1, 0.1, -3.0], [0.9, 0.2, 0.5], 0x6e5238);
     // TV + mueble
     b.box([-7.55, 0.3, -3.0], [0.5, 0.6, 2.2], 0x7a5c3e); b.box([-7.85, 1.15, -3.0], [0.08, 0.8, 1.5], 0x14161a); b.box([-7.8, 1.15, -3.0], [0.02, 0.7, 1.4], 0x1f3350);
@@ -311,9 +309,6 @@ export class House {
     // escalera de mano
     b.box([7.9, 1.0, -4.3], [0.06, 2.0, 0.06], 0xC9A06A, [0, 0, 0.18]); b.box([7.9, 1.0, -4.9], [0.06, 2.0, 0.06], 0xC9A06A, [0, 0, 0.18]);
     for (let i = 0; i < 6; i++) b.box([7.8 - i * 0.02, 0.3 + i * 0.3, -4.6], [0.05, 0.05, 0.6], 0xC9A06A);
-    // bicicleta (decoración)
-    b.torus([3.0, 0.4, -5.4], 0.35, 0.04, 0x222222, [0, Math.PI / 2, 0]); b.torus([3.0, 0.4, -4.6], 0.35, 0.04, 0x222222, [0, Math.PI / 2, 0]);
-    b.box([3.0, 0.7, -5.0], [0.05, 0.05, 0.8], 0xD01012);
     // cortacésped y rastrillo
     b.box([5.0, 0.35, -0.8], [0.7, 0.4, 0.9], 0xD9422b); b.box([5.0, 0.8, -0.4], [0.5, 0.05, 0.05], 0x222222);
 
@@ -341,22 +336,15 @@ export class House {
       for (let l = 1; l <= 3; l++) { const y = (h * l) / 3.4; b.box([x + (l % 2 ? 0.3 : -0.3), y, z + (l === 2 ? 0.2 : 0)], [0.55, 0.08, 0.55], 0xE6D3B0); }
       b.box([x, h + 0.04, z], [0.6, 0.1, 0.6], 0xE6D3B0); b.box([x + 0.01, h + 0.14, z], [0.4, 0.14, 0.4], 0xF2B27A);
     };
-    scratcher(-0.2, 1.0, 2.0); scratcher(2.4, 3.3, 1.7); scratcher(0.3, 5.3, 1.4);
-    // túneles
-    b.cyl([1.0, 0.25, 3.6], 0.27, 0.27, 1.2, 0x7C5CA6, 12, [0, 0, Math.PI / 2]); b.cyl([1.0, 0.25, 3.6], 0.2, 0.2, 1.22, 0x2a1d3a, 12, [0, 0, Math.PI / 2]);
-    b.cyl([2.2, 0.22, 1.2], 0.24, 0.24, 1.0, 0xE88A4A, 12, [Math.PI / 2, 0, 0]);
     // camas redondas
     for (const [x, z, c] of [[0.2, 2.8, 0xF4A6B8], [1.6, 4.9, 0x9CC9E8], [-0.1, 4.0, 0xF4D58D]]) { b.cyl([x, 0.1, z], 0.45, 0.45, 0.2, c, 14); b.cyl([x, 0.15, z], 0.32, 0.32, 0.16, 0xffffff, 14); }
     // cuencos, arenero
     b.box([2.5, 0.025, 5.5], [0.7, 0.05, 0.3], 0xD9D9D9);
     b.box([-0.3, 0.17, 5.3], [0.9, 0.34, 0.65], 0x6EC1E4); b.box([-0.3, 0.3, 5.3], [0.75, 0.05, 0.5], 0xe7d8b8);
-    // pelotas y ratones decorativos (fijos)
-    for (const [x, z, c] of [[0.8, 1.6, 0xD01012], [1.8, 2.4, 0xF5CD2F], [0.5, 4.6, 0x0055BF], [2.0, 4.2, 0x237841]]) b.sph([x, 0.1, z], 0.1, c);
+    scratcher(-0.2, 1.0, 2.0);
     // estante con cepillos y juguetes
     b.box([2.6, 0.9, 1.0], [0.6, 1.8, 0.4], wood); for (let r = 0; r < 4; r++) b.box([2.6, 0.2 + r * 0.45, 1.0], [0.6, 0.04, 0.45], 0x8b6b4a);
     for (let i = 0; i < 3; i++) b.box([2.6, 0.55 + 0.45 * (i % 2), 0.8 + i * 0.15], [0.12, 0.2, 0.12], [0xD01012, 0x0055BF, 0xF5CD2F][i]);
-    // caña de plumas
-    b.cyl([1.5, 0.35, 1.2], 0.01, 0.01, 0.7, 0x8b6b4a, 5, [0.5, 0, 0.3]); b.sph([1.35, 0.6, 1.1], 0.07, 0xE8A0A0);
 
     // ---- BAÑO ----
     b.box([4.7, 0.2, 5.6], [0.45, 0.4, 0.6], 0xffffff); b.box([4.7, 0.6, 5.85], [0.45, 0.5, 0.2], 0xffffff);
@@ -368,6 +356,8 @@ export class House {
     b.box([7.5, 0.45, 4.5], [0.8, 0.9, 0.8], 0xF5F5F5); b.cyl([7.09, 0.5, 4.5], 0.3, 0.3, 0.04, 0x445566, 16, [0, 0, Math.PI / 2]);
     b.box([7.55, 1.6, 1.5], [0.6, 0.06, 2.6], 0xC9A06A); b.box([7.6, 1.3, 1.5], [0.4, 0.25, 2.4], 0xE8E0F0);
     b.box([6.4, 0.2, 5.3], [0.6, 0.4, 0.6], 0xE9A0B0);
+    const rooms = (f) => Object.values(ROOMS).filter((r) => r.f === f && !r.void);
+    this.map0 = b.shrink(CONFIG.size, rooms(0));
     this.groundFurn = b.build();
     this.floorGroups[0].add(this.groundFurn);
 
@@ -390,17 +380,13 @@ export class House {
     b.box([-4.8, 1.0, 5.78], [1.4, 2.0, 0.4], 0xE9E1D2); for (let r = 0; r < 4; r++) for (let i = 0; i < 3; i++) b.box([-5.2 + i * 0.4, 0.45 + r * 0.5, 5.55], [0.25, 0.3, 0.25], [0xD01012, 0xF5CD2F, 0x237841, 0xE8873A][(r + i) % 4]);
     b.box([-7.9, 1.8, 2.6], [0.04, 1.0, 0.7], 0xF5CD2F); b.box([-7.88, 1.8, 2.6], [0.02, 0.9, 0.6], 0x0055BF); // póster
     b.box([-3.4, 1.0, 3.0], [0.7, 2.0, 1.4], 0xDDE9F5);
-    for (const [x, z, c, s] of [[-5.5, 2.3, 0xD01012, 0.4], [-4.9, 2.9, 0xF5CD2F, 0.35], [-6.1, 3.0, 0x237841, 0.3], [-4.4, 2.2, 0xE8873A, 0.3]]) b.box([x, s / 2, z], [s, s, s], c, [0, x, 0]);
-    b.sph([-5.8, 0.15, 2.4], 0.15, 0xffffff); b.cyl([-5.0, 0.03, 3.8], 0.9, 0.9, 0.04, 0x1F3A6E, 18);
     // ---- HIJA (rosa) ----
     b.box([0.9, 0.25, 5.0], [2.1, 0.5, 1.1], 0xffffff); b.box([0.8, 0.62, 5.0], [2.0, 0.25, 1.0], 0xFBD5E5); b.box([-0.05, 0.85, 5.0], [0.4, 0.15, 0.6], 0xffffff);
     for (const [x, z] of [[-0.1, 4.4], [-0.1, 5.6], [1.9, 4.4], [1.9, 5.6]]) b.box([x, 1.1, z], [0.06, 2.2, 0.06], 0xffffff);
     b.box([0.9, 2.2, 5.0], [2.1, 0.06, 1.3], 0xF9A8C9);
     b.box([0.9, 2.0, 5.0], [2.1, 0.6, 0.06], 0xFBD5E5, [0, 0, 0], [1, 1, 1]);
     b.box([-2.55, 0.4, 2.0], [0.6, 0.8, 1.4], 0xffffff); b.box([-2.9, 1.5, 2.0], [0.05, 1.0, 0.9], 0xffe7f0);
-    for (const [x, z, c] of [[1.2, 4.6, 0xC49A6C], [0.5, 4.5, 0xF5CD2F], [-0.5, 3.0, 0xE8A0A0], [0.2, 2.8, 0xA9D2F5]]) { b.sph([x, 0.9, z], 0.18, c); b.sph([x, 1.12, z], 0.12, c); }
     b.box([-1.5, 1.0, 5.75], [1.4, 2.0, 0.4], 0xffffff); b.cyl([-1.0, 0.03, 3.6], 1.0, 1.0, 0.04, 0xF09CBF, 18);
-    for (const [x, z, c] of [[-1.0, 3.2, 0xA9D2F5], [-2.0, 4.5, 0xF5CD2F]]) b.sph([x, 0.25, z], 0.25, c);
     // ---- BAÑO COMPLETO ----
     b.box([6.8, 0.3, 5.3], [2.0, 0.6, 0.95], 0xffffff); b.box([6.8, 0.48, 5.3], [1.8, 0.2, 0.75], 0x8fd3f2);
     b.cyl([5.7, 0.7, 5.5], 0.04, 0.04, 0.5, 0xc0c0c0, 6);
@@ -410,7 +396,7 @@ export class House {
     b.box([4.2, 0.03, 3.4], [1.6, 0.04, 1.0], 0xA9D2F5);
     // ---- PASILLO ----
     b.box([0, 0.5, 0.6], [1.2, 1.0, 0.35], 0xF4F1EA); b.cyl([-6, 0.03, 0], 0.5, 0.5, 0.03, 0xB33A3A, 12);
-    b.box([-4.6, 0.04, 0], [0.04, 0.04, 0.04], 0xffffff);
+    this.map1 = b.shrink(CONFIG.size, Object.values(ROOMS).filter((r) => r.f === 1 && !r.void));
     this.upperFurn = b.build();
     this.floorGroups[1].add(this.upperFurn);
 
@@ -447,7 +433,6 @@ export class House {
       { k: 'sofa', x: -4.3, z: -3.2, f: 0, y: 0.55, kind: 'sit' }, { k: 'sofa2', x: -5.3, z: -4.9, f: 0, y: 0.55, kind: 'sleep' },
       { k: 'cama', x: -6.3, z: -3.5, f: 1, y: 0.8, kind: 'sleep' }, { k: 'cama2', x: -6.3, z: -2.9, f: 1, y: 0.8, kind: 'sleep' },
       { k: 'camaHijo', x: -6.6, z: 4.8, f: 1, y: 0.8, kind: 'sleep' }, { k: 'camaHija', x: 0.8, z: 5.0, f: 1, y: 0.8, kind: 'sleep' },
-      { k: 'rasc1', x: -0.2, z: 1.3, f: 0, y: 0, kind: 'scratch' }, { k: 'rasc2', x: 2.4, z: 3.6, f: 0, y: 0, kind: 'scratch' }, { k: 'rasc3', x: 0.3, z: 5.0, f: 0, y: 0, kind: 'scratch' },
       { k: 'cestaA', x: 0.2, z: 2.8, f: 0, y: 0.2, kind: 'sleep' }, { k: 'cestaB', x: 1.6, z: 4.9, f: 0, y: 0.2, kind: 'sleep' }, { k: 'cestaC', x: -0.1, z: 4.0, f: 0, y: 0.2, kind: 'sleep' },
       { k: 'juego1', x: 0.8, z: 1.6, f: 0, y: 0, kind: 'play' }, { k: 'juego2', x: 1.8, z: 2.4, f: 0, y: 0, kind: 'play' }, { k: 'juego3', x: 1.0, z: 3.6, f: 0, y: 0, kind: 'play' },
       { k: 'sol1', x: -4, z: 12, f: 0, y: 0, kind: 'sun' }, { k: 'sol2', x: 7, z: 19, f: 0, y: 0, kind: 'sun' }, { k: 'sol3', x: -10, z: 24, f: 0, y: 0, kind: 'sun' },
@@ -455,6 +440,9 @@ export class House {
       { k: 'cocina', x: -3, z: 2.2, f: 0, y: 0, kind: 'walk' }, { k: 'pasillo', x: 3, z: 0, f: 1, y: 0, kind: 'walk' }, { k: 'salon', x: -5, z: -2, f: 0, y: 0, kind: 'walk' },
       { k: 'hijoR', x: -5.2, z: 3.8, f: 1, y: 0, kind: 'play' }, { k: 'hijaR', x: -1.0, z: 3.4, f: 1, y: 0, kind: 'walk' },
     ];
+    this.catSpots.push({ k: 'rasc1', x: -0.2, z: 1.3, f: 0, y: 0, kind: 'scratch' });
+    // los sitios siguen a sus muebles encogidos
+    for (const p of [...Object.values(this.spots), ...this.catSpots]) { [p.x, p.z] = (p.f ? this.map1 : this.map0)(p.x, p.z); p.y *= CONFIG.size; }
     // Sitios para esconderse (niños y gatos)
     this.hideSpots = [
       { x: -7.3, z: -5.2, f: 0, room: 'el salón' }, { x: -7.2, z: 5.2, f: 0, room: 'la cocina' }, { x: 7.2, z: 5.3, f: 0, room: 'el lavadero' },
@@ -467,24 +455,6 @@ export class House {
   // ---------- puertas que se abren solas + carteles ----------
   _doors() {
     this.doorObjs = [];
-    const SIGN = {
-      dorm: { t: 'Habitación de ' + CONFIG.names.olmo + ' y ' + CONFIG.names.agarfa, bg: '#F6EEE0', fg: '#2D2A32' },
-      hijo: { t: 'Habitación del niño', bg: '#A9D2F5', fg: '#2D2A32' }, hija: { t: 'Habitación de la niña', bg: '#F7C6D9', fg: '#2D2A32' },
-      lego: { t: 'Habitación Lego', bg: '#F5CD2F', fg: '#D01012' }, gatos: { t: 'Habitación de los gatos', bg: '#BFE3D0', fg: '#2D2A32', paw: true },
-      salon: { t: 'Salón', bg: '#F1E8D8', fg: '#2D2A32' }, cocina: { t: 'Cocina', bg: '#FBF1D4', fg: '#2D2A32' }, bano: { t: 'Baño', bg: '#DDEFF5', fg: '#2D2A32' }, bano2: { t: 'Baño', bg: '#DDEFF5', fg: '#2D2A32' },
-      lavadero: { t: 'Lavadero', bg: '#EEEAF6', fg: '#2D2A32' }, garaje: { t: 'Garaje', bg: '#E4E4E0', fg: '#2D2A32' }, garden: { t: 'Jardín', bg: '#CDEBC0', fg: '#2D2A32' },
-    };
-    const plaque = (s) => {
-      const tex = canvasTex(512, 128, (c, w, h) => {
-        c.fillStyle = s.bg; c.beginPath(); c.roundRect(3, 3, w - 6, h - 6, 30); c.fill(); c.strokeStyle = 'rgba(45,42,50,.35)'; c.lineWidth = 5; c.stroke();
-        c.fillStyle = s.fg; c.textAlign = 'center'; c.textBaseline = 'middle';
-        let fs = 54; c.font = '600 ' + fs + 'px Fredoka, Nunito, sans-serif'; const maxW = s.paw ? w - 150 : w - 50;
-        while (c.measureText(s.t).width > maxW && fs > 22) { fs -= 2; c.font = '600 ' + fs + 'px Fredoka, Nunito, sans-serif'; }
-        c.fillText(s.t, s.paw ? w / 2 + 40 : w / 2, h / 2 + 3);
-        if (s.paw) { c.font = '56px serif'; c.fillText('🐾', 62, h / 2 + 5); }
-      });
-      return new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-    };
     for (const d of DOORS) {
       const fg = this.floorGroups[d.f]; const m = (d.t0 + d.t1) / 2; const along = d.axis === 'x';
       const wd = d.t1 - d.t0;
@@ -502,16 +472,6 @@ export class House {
         leaf.position.set(along ? lw / 2 : 0, (d.h - 0.05) / 2, along ? 0 : lw / 2); leaf.castShadow = false; piv.add(leaf);
         const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new LMat({ color: 0xE6C75A })); knob.position.set(along ? lw - 0.12 : 0.05, 1.05, along ? 0.05 : lw - 0.12); piv.add(knob);
         fg.add(piv); this.doorObjs.push({ d, piv, ang: 0, cx: along ? m : d.w, cz: along ? d.w : m, along });
-      }
-      // carteles: en cada lado, el nombre de la habitación a la que lleva
-      const sides = [[d.a, d.b, -1], [d.b, d.a, 1]];
-      for (const [from, to, sgn] of sides) {
-        const key = to === 'frontyard' || to === 'recibidor' || to === 'pasillo' || to === 'landing' ? null : to;
-        if (!key || !SIGN[key]) continue;
-        const p = plaque(SIGN[key]);
-        if (along) { p.position.set(m, d.h + 0.32, d.w + sgn * 0.12); p.rotation.y = sgn < 0 ? Math.PI : 0; }
-        else { p.position.set(d.w + sgn * 0.12, d.h + 0.32, m); p.rotation.y = sgn < 0 ? -Math.PI / 2 : Math.PI / 2; }
-        fg.add(p);
       }
     }
   }
